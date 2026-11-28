@@ -188,24 +188,26 @@
   "3.2.0": {
     "changes": [
       "Track exactly which volumes you own: click a card's volume bar or the new Volumes Owned button in Edit Series to mark gaps, add special volumes like 18.5, and add named extras like a fanbook",
-      "Series cards show every volume in the bar, with missing volumes, the volume count, and owned specials listed just above it",
+      "Series cards show every volume in the bar, with missing volumes, the volume count (like 10 / 12 · 83%), and owned specials listed just above it",
       "Find what you're missing with the new Has Gaps filter, Missing in advanced search, and Copy Missing Volumes in Settings, and the CSV export now lists owned volumes",
       "Bulk edit: Ctrl+click, Shift+click, or Ctrl+A cards to change demographic, publisher, genres, rating, or favorites, mark them complete or read, refresh, or trash them all at once, with Ctrl+Z to undo",
-      "A dated backup of your collection is saved each time you close the app, and you can choose how many to keep and where they go in Settings",
+      "A dated backup of your collection is saved each time you close the app, keeping the last 3 by default. You can choose how many to keep and where they go in Settings",
       "Special volumes and extras now count in Collection Stats and have their own Special Volumes color in Theme Settings",
       "Menus, flyouts, and tooltips now follow your theme, long descriptions fade out instead of looking cut off, and the header shows a larger user icon",
-      "The top menu is reorganized: tools are grouped by what they do, search sits in the top row with an Advanced Search button, and sort, filters, and shelves share one row. Donate moved to Quick Actions in Settings",
+      "The top menu is reorganized: tools are grouped by what they do, search sits in the top row with an Advanced Search button, and Sort, Filter, Publisher, and Smart Shelf are compact dropdowns on one row with the view switcher. Donate moved to Quick Actions in Settings",
       "Controls in Settings now opens a window listing every shortcut and click action, including ones that weren't listed before, and buttons that only show an icon now have tooltips",
       "New card views: switch between Standard, Compact, Covers, List, and Shelf with the buttons in the filter row or Ctrl+1 to Ctrl+5. Covers has a size slider, and favorites, selection, and complete series use the same badges in every view",
       "Shelf view groups your covers by status, format, or Smart Shelves, or onto shelves you create yourself: drag covers onto a shelf or use Add to Shelf in the bulk edit bar. Saved filters are now called Smart Shelves",
+      "Windows now size to fit their content and stay on screen, scrolling only when your screen is too small, and Settings shows the data version next to the app version",
       "Changing filters feels much snappier: dropdown filters apply right away, search waits less after you type, and cards fade in quickly instead of taking almost a second. Collection Stats also update faster, especially after bulk edits",
       "Fixed the completion animation not playing, and the Refresh Series picker losing your selection when searching or mixing up series with the same title",
-      "Upgraded the Avalonia UI framework to 12.2.0"
+      "Upgraded to .NET 11 and the Avalonia UI framework 12.2.0"
     ],
     "actions": [
       "Open Volumes Owned on series where you skipped a volume, since existing collections start out owning volumes 1 through your current count",
       "Pick a Special Volumes color in Theme Settings to make special volumes stand out, since existing themes start with your Series Staff color",
-      "Choose a backup folder in Settings, such as OneDrive or Dropbox, if you want backups kept off this computer"
+      "Choose a backup folder in Settings, such as OneDrive or Dropbox, if you want backups kept off this computer",
+      "Try the view buttons in the filter row to find the layout you like, then open Shelf view and pick Mine to make your own shelves"
     ]
   }
 }
