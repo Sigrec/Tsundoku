@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu Layout Options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+:root{
+  --menu-bg:#12293d; --username:#f1d2b6; --menu-text:#f1d2b6;
+  --search-bg:#473633; --search-border:#7b6b43; --search-text:#f1d2b6;
+  --divider:#7b6b43;
+  --btn-bg:#473633; --btn-bg-hover:#3e2a35; --btn-border:#7b6b43; --btn-text:#f1d2b6;
+  --collection-bg:#3e2a35;
+  --status-bg:#473633; --status-text:#f9eae1;
+  --card-bg:#12293d; --card-title:#7b6b43; --card-publisher:#f1d2b6; --card-staff:#f1d2b6; --card-desc:#f9eae1; --card-border:#7b6b43;
+  --bar:#f1d2b6; --bar-bg:#12293d; --bar-border:#f9eae1; --special:#7b6b43;
+  --cover-bg:#473633;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#0d1b28;color:var(--menu-text);font-family:Geist,system-ui,sans-serif;padding:24px}
+h1{font-size:20px;font-weight:700;margin:0 0 4px}
+.intro{opacity:.7;font-size:13px;margin:0 0 24px}
+.option{margin:0 0 40px}
+.option-head{display:flex;align-items:baseline;gap:12px;margin:0 0 10px}
+.option-head h2{font-size:16px;font-weight:700;margin:0;color:var(--username)}
+.option-head span{font-size:13px;opacity:.65}
+.window{border:2px solid var(--divider);border-radius:10px;overflow:hidden;background:var(--collection-bg)}
+.nav{background:var(--menu-bg);border-bottom:2px solid var(--divider);padding:12px 24px}
+.row{display:flex;align-items:center;gap:8px}
+.row+.row{margin-top:8px}
+.grow{flex:1}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid var(--divider);background:linear-gradient(135deg,#7b6b43,#473633);flex:none;display:flex;align-items:center;justify-content:center;color:var(--username);font-weight:800}
+.avatar.sm{width:38px;height:38px}
+.username{font-size:18px;font-weight:700;color:var(--username)}
+.ibtn{width:34px;height:34px;border-radius:9px;border:2px solid var(--btn-border);background:var(--btn-bg);color:var(--btn-text);display:inline-flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;flex:none;position:relative}
+.ibtn:hover{background:var(--btn-bg-hover)}
+.ibtn[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:40px;left:50%;transform:translateX(-50%);background:var(--menu-bg);border:2px solid var(--divider);color:var(--menu-text);font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;z-index:5}
+.lbtn{height:34px;border-radius:9px;border:2px solid var(--btn-border);background:var(--btn-bg);color:var(--btn-text);display:inline-flex;align-items:center;gap:7px;padding:0 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit}
+.lbtn:hover{background:var(--btn-bg-hover)}
+.lbtn.primary{background:var(--btn-text);color:var(--menu-bg);border-color:var(--btn-text)}
+.search{height:34px;border-radius:10px;border:2px solid var(--search-border);background:var(--search-bg);color:var(--search-text);display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;font-size:13px;font-weight:700}
+.search .ph{opacity:.4;flex:1}
+.search .kbd{font-size:10px;font-weight:700;opacity:.55;border:1px solid var(--search-border);border-radius:5px;padding:1px 5px}
+.search .in{width:26px;height:26px;border-radius:7px;border:2px solid var(--btn-border);background:var(--btn-bg);display:flex;align-items:center;justify-content:center;font-size:12px}
+.label{font-size:11px;font-weight:600;opacity:.5;letter-spacing:.5px}
+.combo{height:34px;border-radius:9px;border:2px solid var(--btn-border);background:var(--btn-bg);color:var(--btn-text);display:inline-flex;align-items:center;gap:8px;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.combo i{font-size:10px;opacity:.8}
+.combo .k{opacity:.55;font-weight:500}
+.sep{width:2px;height:22px;background:var(--divider);opacity:.6;flex:none;margin:0 4px}
+.chip{height:26px;border-radius:13px;border:2px solid var(--btn-border);background:var(--status-bg);color:var(--status-text);display:inline-flex;align-items:center;gap:6px;padding:0 11px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip.on{background:var(--btn-text);color:var(--menu-bg);border-color:var(--btn-text)}
+.collection{padding:18px 24px 22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{display:flex;background:var(--card-bg);border:2px solid var(--card-border);border-radius:10px;overflow:hidden;height:150px}
+.cover{width:96px;background:var(--cover-bg);flex:none;display:flex;align-items:center;justify-content:center;color:var(--card-title);font-size:26px}
+.info{flex:1;padding:10px 12px;display:flex;flex-direction:column;min-width:0}
+.title{color:var(--card-title);font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.staff{color:var(--card-staff);font-size:12px;font-weight:600;margin-top:2px}
+.pub{color:var(--card-publisher);font-size:11px;opacity:.85;margin-top:2px}
+.tags{display:flex;gap:5px;margin-top:6px}
+.tag{background:var(--status-bg);color:var(--status-text);border:1px solid var(--card-border);border-radius:5px;font-size:10px;font-weight:700;padding:1px 6px}
+.count{margin-top:auto;display:flex;align-items:baseline;justify-content:flex-end;gap:4px;font-weight:800;color:var(--card-desc)}
+.count b{font-size:13px}
+.count span{font-size:12px;opacity:.65;font-weight:700}
+.strip{margin-top:5px;height:12px;border:2px solid var(--bar-border);border-radius:6px;background:var(--bar-bg);padding:2px;display:flex;gap:2px}
+.strip i{flex:1;background:var(--bar);border-radius:2px}
+.strip i.miss{background:transparent;outline:1px solid var(--bar);opacity:.45}
+.rail-wrap{display:flex}
+.rail{width:64px;background:var(--menu-bg);border-right:2px solid var(--divider);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 0}
+.rail .bar-line{width:28px;height:2px;background:var(--divider);opacity:.6;margin:2px 0}
+.note{font-size:12px;opacity:.6;margin-top:8px}
+.pick{margin-top:10px}
+</style>
+</head>
+<body>
+<h1>Menu layout options</h1>
+<p class="intro">Uses your current "Classy" theme. Hover the icon buttons to see tooltips. The cards are simplified to show how much room each layout leaves for the collection.</p>
+
+<section class="option">
+  <div class="option-head"><h2>A · Current</h2><span>User and search on top, 9 icon buttons and the dropdowns below, shelves on a third row</span></div>
+  <div class="window">
+    <div class="nav">
+      <div class="row">
+        <div class="avatar">T</div><span class="username">Test</span>
+        <div class="grow"></div>
+        <div class="search" style="width:320px"><i class="fa-solid fa-magnifying-glass" style="opacity:.5"></i><span class="ph">Search collection...</span></div>
+      </div>
+      <div class="row">
+        <span class="ibtn" data-tip="Settings"><i class="fa-solid fa-gear"></i></span>
+        <span class="ibtn" data-tip="Notes"><i class="fa-solid fa-note-sticky"></i></span>
+        <span class="ibtn" data-tip="Add Series"><i class="fa-solid fa-square-plus"></i></span>
+        <span class="ibtn" data-tip="Theme"><i class="fa-solid fa-swatchbook"></i></span>
+        <span class="ibtn" data-tip="Stats"><i class="fa-solid fa-chart-simple"></i></span>
+        <span class="ibtn" data-tip="Analysis"><i class="fa-solid fa-table-list"></i></span>
+        <span class="ibtn" data-tip="What to collect next"><i class="fa-solid fa-dice"></i></span>
+        <span class="ibtn" data-tip="Trash"><i class="fa-solid fa-trash-can"></i></span>
+        <span class="ibtn" data-tip="Donate"><i class="fa-solid fa-circle-dollar-to-slot"></i></span>
+        <div class="grow"></div>
+        <span class="label">LANGUAGE</span><span class="combo">Romaji <i class="fa-solid fa-chevron-down"></i></span>
+        <span class="label">SORT</span><span class="combo">Title <i class="fa-solid fa-chevron-down"></i></span>
+        <span class="label">FILTER</span><span class="combo">All <i class="fa-solid fa-chevron-down"></i></span>
+        <span class="label">PUBLISHER</span><span class="combo">All <i class="fa-solid fa-chevron-down"></i></span>
+      </div>
+      <div class="row"><span class="chip">Reading</span><span class="chip">Has Gaps</span></div>
+    </div>
+    <div class="collection" data-cards></div>
+  </div>
+</section>
+
+<section class="option">
+  <div class="option-head"><h2>B · Grouped toolbar</h2><span>Icons grouped by purpose, search moves up, filters and shelves share one row</span></div>
+  <div class="window">
+    <div class="nav">
+      <div class="row">
+        <div class="avatar">T</div><span class="username">Test</span>
+        <span class="sep" style="margin:0 10px"></span>
+        <span class="ibtn" data-tip="Add Series (Ctrl+N)"><i class="fa-solid fa-square-plus"></i></span>
+        <span class="ibtn" data-tip="Notes"><i class="fa-solid fa-note-sticky"></i></span>
+        <span class="ibtn" data-tip="Trash"><i class="fa-solid fa-trash-can"></i></span>
+        <span class="sep"></span>
+        <span class="ibtn" data-tip="Stats"><i class="fa-solid fa-chart-simple"></i></span>
+        <span class="ibtn" data-tip="Price Analysis"><i class="fa-solid fa-table-list"></i></span>
+        <span class="ibtn" data-tip="What to collect next"><i class="fa-solid fa-dice"></i></span>
+        <div class="grow"></div>
+        <div class="search" style="width:340px"><i class="fa-solid fa-magnifying-glass" style="opacity:.5"></i><span class="ph">Search collection...</span><span class="kbd">CTRL F</span></div>
+        <span class="ibtn" data-tip="Theme"><i class="fa-solid fa-swatchbook"></i></span>
+        <span class="ibtn" data-tip="Settings"><i class="fa-solid fa-gear"></i></span>
+      </div>
+      <div class="row" style="border-top:2px solid var(--divider);padding-top:8px;margin-top:10px">
+        <span class="combo"><span class="k">Sort</span> Title <i class="fa-solid fa-chevron-down"></i></span>
+        <span class="combo"><span class="k">Filter</span> All <i class="fa-solid fa-chevron-down"></i></span>
+        <span class="combo"><span class="k">Publisher</span> All <i class="fa-solid fa-chevron-down"></i></span>
+        <span class="sep"></span>
+        <span class="chip on"><i class="fa-solid fa-bookmark"></i> Reading</span><span class="chip">Has Gaps</span>
+        <div class="grow"></div>
+        <span class="combo"><i class="fa-solid fa-language" style="font-size:13px"></i> Romaji <i class="fa-solid fa-chevron-down"></i></span>
+      </div>
+    </div>
+    <div class="collection" data-cards></div>
+  </div>
+  <p class="note">Donate moves into Settings. One row less than today.</p>
+</section>
+
+<section class="option">
+  <div class="option-head"><h2>C · Search first, labeled actions</h2><span>Wide search in the middle, Add Series stands out, tools have text labels</span></div>
+  <div class="window">
+    <div class="nav">
+      <div class="row">
+        <div class="avatar">T</div><span class="username">Test</span>
+        <div class="grow"></div>
+        <div class="search" style="width:460px"><i class="fa-solid fa-magnifying-glass" style="opacity:.5"></i><span class="ph">Search collection...</span><span class="in" title="Advanced search"><i class="fa-solid fa-sliders"></i></span></div>
+        <div class="grow"></div>
+        <button class="lbtn primary"><i class="fa-solid fa-plus"></i> Add Series</button>
+        <span class="ibtn" data-tip="Settings"><i class="fa-solid fa-gear"></i></span>
+      </div>
+      <div class="row">
+        <button class="lbtn"><i class="fa-solid fa-chart-simple"></i> Stats</button>
+        <button class="lbtn"><i class="fa-solid fa-table-list"></i> Prices</button>
+        <button class="lbtn"><i class="fa-solid fa-dice"></i> Pick Next</button>
+        <button class="lbtn"><i class="fa-solid fa-note-sticky"></i> Notes</button>
+        <button class="lbtn"><i class="fa-solid fa-swatchbook"></i> Themes</button>
+        <span class="ibtn" data-tip="Trash"><i class="fa-solid fa-trash-can"></i></span>
+        <div class="grow"></div>
+        <span class="combo">Title <i class="fa-solid fa-arrow-down-a-z" style="font-size:12px"></i></span>
+        <span class="combo">All <i class="fa-solid fa-filter" style="font-size:11px"></i></span>
+        <span class="combo">All Publishers <i class="fa-solid fa-building" style="font-size:11px"></i></span>
+        <span class="combo">Romaji <i class="fa-solid fa-language" style="font-size:13px"></i></span>
+      </div>
+      <div class="row"><span class="chip on"><i class="fa-solid fa-bookmark"></i> Reading</span><span class="chip">Has Gaps</span></div>
+    </div>
+    <div class="collection" data-cards></div>
+  </div>
+  <p class="note">Donate moves into Settings. Same height as today.</p>
+</section>
+
+<section class="option">
+  <div class="option-head"><h2>D · Side rail</h2><span>Tools move to a left rail, one slim bar on top for search and filters</span></div>
+  <div class="window rail-wrap">
+    <div class="rail">
+      <div class="avatar sm">T</div>
+      <span class="bar-line"></span>
+      <span class="ibtn" data-tip="Add Series"><i class="fa-solid fa-square-plus"></i></span>
+      <span class="ibtn" data-tip="Stats"><i class="fa-solid fa-chart-simple"></i></span>
+      <span class="ibtn" data-tip="Price Analysis"><i class="fa-solid fa-table-list"></i></span>
+      <span class="ibtn" data-tip="What to collect next"><i class="fa-solid fa-dice"></i></span>
+      <span class="ibtn" data-tip="Notes"><i class="fa-solid fa-note-sticky"></i></span>
+      <span class="ibtn" data-tip="Trash"><i class="fa-solid fa-trash-can"></i></span>
+      <div class="grow"></div>
+      <span class="ibtn" data-tip="Theme"><i class="fa-solid fa-swatchbook"></i></span>
+      <span class="ibtn" data-tip="Settings"><i class="fa-solid fa-gear"></i></span>
+    </div>
+    <div class="grow">
+      <div class="nav">
+        <div class="row">
+          <span class="username">Test</span>
+          <div class="search grow" style="margin:0 10px"><i class="fa-solid fa-magnifying-glass" style="opacity:.5"></i><span class="ph">Search collection...</span><span class="kbd">CTRL F</span></div>
+          <span class="combo"><span class="k">Sort</span> Title <i class="fa-solid fa-chevron-down"></i></span>
+          <span class="combo"><span class="k">Filter</span> All <i class="fa-solid fa-chevron-down"></i></span>
+          <span class="combo"><span class="k">Publisher</span> All <i class="fa-solid fa-chevron-down"></i></span>
+          <span class="combo"><i class="fa-solid fa-language" style="font-size:13px"></i> Romaji <i class="fa-solid fa-chevron-down"></i></span>
+        </div>
+        <div class="row"><span class="chip on"><i class="fa-solid fa-bookmark"></i> Reading</span><span class="chip">Has Gaps</span></div>
+      </div>
+      <div class="collection" data-cards></div>
+    </div>
+  </div>
+  <p class="note">Donate moves into Settings. Most vertical room for cards, but takes a column on narrow windows.</p>
+</section>
+
+<script>
+const series = [
+  ["BECK","Harold Sakuishi","Kodansha","Finished",16,16,[]],
+  ["Dr. STONE","Riichirou Inagaki | Boichi","Shueisha","Finished",27,27,[]],
+  ["MONSTER","Naoki Urasawa","Shogakukan","Finished",0,18,[]],
+  ["ONE PIECE","Eiichirou Oda","Shueisha","Ongoing",95,115,[]],
+  ["BLACK BIRD","Kanoko Sakurakouji","Shogakukan","Finished",21,23,[4,9]],
+  ["HUNTER×HUNTER","Yoshihiro Togashi","Shueisha","Hiatus",38,38,[]]
+];
+const html = series.map(([t,staff,pub,status,cur,max,gaps]) => {
+  const n = Math.min(max, 40);
+  let segs = "";
+  for (let v = 1; v <= n; v++) {
+    const owned = cur > 0 && v <= Math.round(cur * n / max) + gaps.length && !gaps.includes(v);
+    segs += `<i class="${owned ? "" : "miss"}"></i>`;
+  }
+  const pct = max ? Math.round(cur * 100 / max) : 0;
+  return `<div class="card"><div class="cover"><i class="fa-solid fa-book"></i></div><div class="info">
+    <div class="title">${t}</div><div class="staff">${staff}</div><div class="pub">${pub}</div>
+    <div class="tags"><span class="tag">Manga</span><span class="tag">${status}</span></div>
+    <div class="count"><b>${cur} / ${max}</b><span>· ${pct}%</span></div>
+    <div class="strip">${segs}</div></div></div>`;
+}).join("");
+document.querySelectorAll("[data-cards]").forEach(el => el.innerHTML = html);
+</script>
+</body>
+</html>

@@ -149,6 +149,9 @@ public sealed partial class Series(
         ? $"· {(int)Math.Round(_curVolumeCount * 100.0 / _maxVolumeCount)}%"
         : string.Empty;
 
+    /// <summary>Whether every main volume up to a known max volume count is owned.</summary>
+    [JsonIgnore] public bool IsComplete => _maxVolumeCount > 0 && _curVolumeCount >= _maxVolumeCount;
+
     [JsonIgnore] public int OwnedSpecialCount => VolumeMath.CountOwnedSpecials(_ownedVolumes, _specialVolumes);
 
     [JsonIgnore] public int OwnedExtraCount => _extraVolumes.Count(static e => e.Owned);
@@ -1012,6 +1015,7 @@ public sealed partial class Series(
         this.RaisePropertyChanged(nameof(MainCountText));
         this.RaisePropertyChanged(nameof(BeyondMainText));
         this.RaisePropertyChanged(nameof(CountSuffixText));
+        this.RaisePropertyChanged(nameof(IsComplete));
         this.RaisePropertyChanged(nameof(OwnedSpecialCount));
         this.RaisePropertyChanged(nameof(OwnedExtraCount));
         this.RaisePropertyChanged(nameof(MissingExtraNames));

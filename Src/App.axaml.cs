@@ -305,6 +305,7 @@ public sealed partial class App : Application
         services.AddSingleton<MangaDex>();
         services.AddSingleton<AniList>();
         services.AddSingleton<BulkEditViewModel>();
+        services.AddSingleton<CardViewViewModel>();
         services.AddSingleton<MainWindowViewModel>();
 
         services.AddSingleton<IUserService, UserService>();

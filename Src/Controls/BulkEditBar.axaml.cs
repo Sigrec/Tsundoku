@@ -2,6 +2,8 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Microsoft.Extensions.DependencyInjection;
+using Tsundoku.Models;
 using Tsundoku.ViewModels;
 using static Tsundoku.Models.Enums.SeriesDemographicModel;
 
@@ -22,6 +24,9 @@ public sealed partial class BulkEditBar : UserControl
 
     /// <summary>Raised when the user asks to move the selected series to the trash.</summary>
     public event EventHandler? TrashRequested;
+
+    /// <summary>Raised when the user asks for a new shelf holding the selected series, which needs a name dialog.</summary>
+    public event EventHandler? NewShelfRequested;
 
     public BulkEditBar() => InitializeComponent();
 
@@ -118,6 +123,35 @@ public sealed partial class BulkEditBar : UserControl
     private void Undo(object? sender, RoutedEventArgs e) => Notify(ViewModel?.Undo());
 
     private void ClearSelection(object? sender, RoutedEventArgs e) => ViewModel?.Clear();
+
+    /// <summary>Lists the user's shelves, plus New Shelf, each time the Add to Shelf menu opens.</summary>
+    private void BuildShelfMenu(object? sender, EventArgs e)
+    {
+        if (sender is not MenuFlyout menu) return;
+        CardViewViewModel cardViews = App.ServiceProvider!.GetRequiredService<CardViewViewModel>();
+
+        List<object> items = [];
+        foreach (CustomShelf shelf in cardViews.CustomShelves)
+        {
+            MenuItem item = new() { Header = shelf.Name, Tag = shelf };
+            item.Click += (_, _) =>
+            {
+                if (ViewModel is not BulkEditViewModel vm) return;
+                int added = cardViews.AddToCustomShelf(shelf, vm.GetSelectedSeries());
+                Notify(added == 0 ? $"Already on \"{shelf.Name}\"" : $"Added {added} series to \"{shelf.Name}\"");
+            };
+            items.Add(item);
+        }
+        if (items.Count > 0)
+        {
+            items.Add(new Separator());
+        }
+
+        MenuItem newShelf = new() { Header = "New Shelf…" };
+        newShelf.Click += (_, _) => NewShelfRequested?.Invoke(this, EventArgs.Empty);
+        items.Add(newShelf);
+        menu.ItemsSource = items;
+    }
 
     private void RequestRefresh(object? sender, RoutedEventArgs e) => RefreshRequested?.Invoke(this, EventArgs.Empty);
 

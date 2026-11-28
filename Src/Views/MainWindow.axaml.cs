@@ -5,8 +5,6 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
-using System.ComponentModel;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Media.Imaging;
 using System.Reactive.Linq;
@@ -110,6 +108,16 @@ public sealed partial class MainWindow : ReactiveWindow<MainWindowViewModel>
                 .Subscribe(BulkEditBar.SetRefreshEnabled)
                 .DisposeWith(disposables);
 
+            ViewModel.CardViews.WhenAnyValue(x => x.CardView)
+                .ObserveOn(TsundokuSchedulers.MainThread)
+                .Subscribe(ApplyCardView)
+                .DisposeWith(disposables);
+
+            ViewModel.CardViews.WhenAnyValue(x => x.CoverCardWidth)
+                .ObserveOn(TsundokuSchedulers.MainThread)
+                .Subscribe(_ => ApplyCoverSize())
+                .DisposeWith(disposables);
+
             _apiHealthCheckService.Start();
             Disposable.Create(() => _apiHealthCheckService.Stop())
                 .DisposeWith(disposables);
@@ -142,11 +150,11 @@ KeyDown += async (s, e) =>
             }
             else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.F)
             {
-                AdvancedSearchPopup.IsVisible = !AdvancedSearchPopup.IsVisible;
-                if (AdvancedSearchPopup.IsVisible)
-                {
-                    await ToggleNotificationPopup($"To Exit Advanced Search Press CTRL+F, Esc, or Click Anywhere");
-                }
+                await ToggleAdvancedSearchAsync();
+            }
+            else if (e.KeyModifiers == KeyModifiers.Control && e.Key is >= Key.D1 and <= Key.D5) // Switch card view
+            {
+                ViewModel.CardViews.CardViewIndex = e.Key - Key.D1;
             }
             else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.N) // Open Add Series
             {
@@ -154,7 +162,7 @@ KeyDown += async (s, e) =>
             }
             else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.E) // Edit hovered series
             {
-                Series? target = Controls.SeriesCardDisplay.HoveredSeries;
+                Series? target = Controls.SeriesHover.Current;
                 if (target is not null)
                 {
                     await ViewModel.CreateEditSeriesDialog(target);
@@ -166,7 +174,7 @@ KeyDown += async (s, e) =>
             }
             else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.R) // Refresh hovered series
             {
-                Series? target = Controls.SeriesCardDisplay.HoveredSeries;
+                Series? target = Controls.SeriesHover.Current;
                 if (target is not null)
                 {
                     await ToggleNotificationPopup($"Refreshing \"{target.Titles.Values.FirstOrDefault() ?? "series"}\"");
@@ -198,6 +206,11 @@ KeyDown += async (s, e) =>
         BulkEditBar.NotificationRequested += async (_, message) => await ToggleNotificationPopup(message);
         BulkEditBar.RefreshRequested += async (_, _) => await RefreshSelectedSeriesAsync();
         BulkEditBar.TrashRequested += async (_, _) => await TrashSelectedSeriesAsync();
+        BulkEditBar.NewShelfRequested += async (_, _) => await NewCustomShelfFromSelectionAsync();
+
+        DragDrop.AddDragOverHandler(ShelfPane, OnShelfDragOver);
+        DragDrop.AddDragLeaveHandler(ShelfPane, OnShelfDragLeave);
+        DragDrop.AddDropHandler(ShelfPane, OnShelfDrop);
 
         Closing += (s, e) =>
         {
@@ -567,25 +580,16 @@ KeyDown += async (s, e) =>
         }
     }
 
-    /// <summary>
-    /// Opens my PayPal for users to donate if they want to
-    /// </summary>
-    private void OpenDonationLink(object sender, RoutedEventArgs args)
+    private async Task ToggleAdvancedSearchAsync()
     {
-        LOGGER.Info("Opening PayPal Donation Link");
-        try
+        AdvancedSearchPopup.IsVisible = !AdvancedSearchPopup.IsVisible;
+        if (AdvancedSearchPopup.IsVisible)
         {
-            Process.Start(new ProcessStartInfo("https://www.paypal.com/donate/?business=JAYCVEJGDF4GY&no_recurring=0&item_name=Help+keep+Tsundoku+Supported+into+the+Future%21&currency_code=USD") { UseShellExecute = true });
-        }
-        catch (Win32Exception noBrowser)
-        {
-            LOGGER.Error(noBrowser.Message);
-        }
-        catch (Exception other)
-        {
-            LOGGER.Error(other.Message);
+            await ToggleNotificationPopup($"To Exit Advanced Search Press CTRL+F, Esc, or Click Anywhere");
         }
     }
+
+    private async void ToggleAdvancedSearch(object? sender, RoutedEventArgs args) => await ToggleAdvancedSearchAsync();
 
     /// <summary>
     /// Copies the title of the series when clicked om
@@ -707,15 +711,15 @@ KeyDown += async (s, e) =>
             await _popupDialogService.ShowAsync(
                 "Empty Filter",
                 "fa7-solid fa7-circle-exclamation",
-                "Add at least one filter chip before saving as a shelf.",
+                "Add at least one filter chip before saving as a smart shelf.",
                 this);
             return;
         }
 
         string? name = await _popupDialogService.InputAsync(
-            "Save Filter as Shelf",
+            "Save Filter as Smart Shelf",
             "fa7-solid fa7-bookmark",
-            "Name for this shelf:",
+            "Name for this smart shelf:",
             this);
 
         if (string.IsNullOrWhiteSpace(name)) return;
@@ -734,10 +738,10 @@ KeyDown += async (s, e) =>
 
     private async void RenameShelf(object sender, RoutedEventArgs args)
     {
-        if (sender is not MenuItem { Tag: SavedShelf shelf }) return;
+        if (sender is not Control { Tag: SavedShelf shelf }) return;
 
         string? newName = await _popupDialogService.InputAsync(
-            "Rename Shelf",
+            "Rename Smart Shelf",
             "fa7-solid fa7-pen-to-square",
             $"New name for '{shelf.Name}':",
             this);
@@ -755,6 +759,8 @@ KeyDown += async (s, e) =>
         }
     }
 
+    private void ClearShelfClicked(object sender, RoutedEventArgs args) => ViewModel!.SelectedShelf = null;
+
     private async void DeleteShelf(object sender, RoutedEventArgs args)
     {
         if (sender is not Control { Tag: SavedShelf shelf }) return;
@@ -762,9 +768,9 @@ KeyDown += async (s, e) =>
         args.Handled = true;
 
         bool confirmed = await _popupDialogService.ConfirmAsync(
-            "Delete Shelf",
+            "Delete Smart Shelf",
             "fa7-solid fa7-trash-can",
-            $"Delete shelf '{shelf.Name}'?",
+            $"Delete smart shelf '{shelf.Name}'? Only the saved filter is removed.",
             this);
 
         if (confirmed)

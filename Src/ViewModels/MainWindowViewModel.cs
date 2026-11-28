@@ -47,13 +47,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     public ReadOnlyObservableCollection<SavedShelf> Shelves => _userService.SavedShelves;
     public FilterBuilderViewModel FilterBuilder { get; } = new();
     public BulkEditViewModel BulkEdit { get; }
+    public CardViewViewModel CardViews { get; }
     [Reactive] public partial SavedShelf? SelectedShelf { get; set; }
 
     public Interaction<EditSeriesInfoViewModel, MainWindowViewModel?> EditSeriesInfoDialog { get; } = new Interaction<EditSeriesInfoViewModel, MainWindowViewModel?>();
 
-    public MainWindowViewModel(IUserService userService, ISharedSeriesCollectionProvider sharedSeriesProvider, BitmapHelper bitmapHelper, MangaDex mangaDex, AniList aniList, IUserBackupService userBackupService, BulkEditViewModel bulkEdit) : base(userService)
+    public MainWindowViewModel(IUserService userService, ISharedSeriesCollectionProvider sharedSeriesProvider, BitmapHelper bitmapHelper, MangaDex mangaDex, AniList aniList, IUserBackupService userBackupService, BulkEditViewModel bulkEdit, CardViewViewModel cardViews) : base(userService)
     {
         BulkEdit = bulkEdit ?? throw new ArgumentNullException(nameof(bulkEdit));
+        CardViews = cardViews ?? throw new ArgumentNullException(nameof(cardViews));
         _sharedSeriesProvider = sharedSeriesProvider ?? throw new ArgumentNullException(nameof(sharedSeriesProvider));
         _userBackupService = userBackupService ?? throw new ArgumentNullException(nameof(userBackupService));
         _bitmapHelper = bitmapHelper ?? throw new ArgumentNullException(nameof(bitmapHelper));

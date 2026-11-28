@@ -8,6 +8,7 @@ using ReactiveUI.SourceGenerators;
 using static Tsundoku.Models.Enums.TsundokuLanguageModel;
 using System.Text.Encodings.Web;
 using System.Diagnostics.CodeAnalysis;
+using Tsundoku.Models.Enums;
 using Tsundoku.ViewModels;
 using static Tsundoku.Models.Enums.SeriesDemographicModel;
 
@@ -28,7 +29,8 @@ public sealed partial class User : ReactiveObject
     [Reactive] public partial double DataVersion { get; set; } = ViewModelBase.SCHEMA_VERSION;
     [Reactive] public partial string UserName { get; set; } = "UserName";
     [Reactive] public partial TsundokuLanguage Language { get; set; } = TsundokuLanguage.Romaji;
-    [Reactive] public partial string Display { get; set; } = "Card";
+    /// <summary>The main window's card view, stored as a <see cref="CardViewMode"/> name.</summary>
+    [Reactive] public partial string Display { get; set; } = nameof(CardViewMode.Standard);
     [Reactive] public partial string MainTheme { get; set; } = "Default";
     [Reactive] public partial string Currency { get; set; } = "$";
     [Reactive] public partial string CollectionValue { get; set; }
@@ -52,6 +54,21 @@ public sealed partial class User : ReactiveObject
     public List<TrashedSeries> TrashedSeries { get; set; } = [];
     [Reactive] public partial int BackupRetentionCount { get; set; } = Services.IUserBackupService.DefaultRetentionCount;
     [Reactive] public partial string? BackupFolderPath { get; set; }
+    [Reactive] public partial ShelfGrouping ShelfGrouping { get; set; } = ShelfGrouping.Status;
+    [Reactive] public partial double CoverCardWidth { get; set; } = DefaultCoverCardWidth;
+    public List<CustomShelf> CustomShelves { get; set; } = [];
+
+    public const double DefaultCoverCardWidth = 170;
+    public const double MinCoverCardWidth = 120;
+    public const double MaxCoverCardWidth = 260;
+
+    /// <summary><see cref="Display"/> as a <see cref="CardViewMode"/>; anything unrecognized, like the old "Card" value, is <see cref="CardViewMode.Standard"/>.</summary>
+    [JsonIgnore]
+    public CardViewMode CardView
+    {
+        get => Enum.TryParse(Display, ignoreCase: true, out CardViewMode mode) ? mode : CardViewMode.Standard;
+        set => Display = value.ToString();
+    }
 
     [JsonConverter(typeof(UserIconBitmapJsonConverter))]
     [Reactive] public partial Bitmap? UserIcon { get; set; }
@@ -529,6 +546,31 @@ public sealed partial class User : ReactiveObject
             }
             userData[nameof(DataVersion)] = 6.9;
             LOGGER.Info("Updated schema to v6.9: Added SeriesSpecialVolumeColor to every saved theme");
+            updatedVersion = true;
+        }
+
+        if (curVersion < 7.0) // 7.0 Adds card views: Display holds the view name, plus ShelfGrouping, CoverCardWidth, and CustomShelves.
+        {
+            JsonObject userObj = userData.AsObject();
+            string? display = userObj[nameof(Display)]?.GetValue<string>();
+            if (display is null || !Enum.TryParse(display, ignoreCase: true, out CardViewMode _))
+            {
+                userObj[nameof(Display)] = nameof(CardViewMode.Standard);
+            }
+            if (!userObj.ContainsKey(nameof(ShelfGrouping)))
+            {
+                userObj.Add(nameof(ShelfGrouping), nameof(ShelfGrouping.Status));
+            }
+            if (!userObj.ContainsKey(nameof(CoverCardWidth)))
+            {
+                userObj.Add(nameof(CoverCardWidth), DefaultCoverCardWidth);
+            }
+            if (!userObj.ContainsKey(nameof(CustomShelves)))
+            {
+                userObj.Add(nameof(CustomShelves), new JsonArray());
+            }
+            userData[nameof(DataVersion)] = 7.0;
+            LOGGER.Info("Updated schema to v7.0: Added card views (Display, ShelfGrouping, CoverCardWidth, CustomShelves)");
             updatedVersion = true;
         }
 

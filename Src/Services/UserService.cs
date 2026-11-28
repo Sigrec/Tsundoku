@@ -220,7 +220,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
     // Default user values
     private const string DefaultUserName = "UserName";
     private const string DefaultThemeName = "Default";
-    private const string DefaultCollectionDisplay = "Card";
+    private const string DefaultCollectionDisplay = nameof(Models.Enums.CardViewMode.Standard);
     private const string DefaultCurrencySymbol = "$";
     private const string DefaultCurrencyFormat = "$0.00";
     private readonly BehaviorSubject<User?> _userSubject = new(null);

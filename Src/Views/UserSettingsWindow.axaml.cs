@@ -278,5 +278,7 @@ public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsView
 
     public async void JoinDiscord(object sender, RoutedEventArgs args) => await ViewModelBase.OpenSiteLink(@"https://discord.gg/QcZ5jcFPeU");
 
+    private async void OpenDonationLink(object sender, RoutedEventArgs args) => await ViewModelBase.OpenSiteLink(@"https://www.paypal.com/donate/?business=JAYCVEJGDF4GY&no_recurring=0&item_name=Help+keep+Tsundoku+Supported+into+the+Future%21&currency_code=USD");
+
     public async void ReportBug(object sender, RoutedEventArgs args) => await ViewModelBase.OpenSiteLink(@"https://github.com/Sigrec/Tsundoku/issues/new/choose");
 }

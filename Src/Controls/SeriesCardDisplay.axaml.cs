@@ -199,26 +199,20 @@ public sealed partial class SeriesCardDisplay : UserControl
         _completionSubscription?.Dispose();
         _completionSubscription = null;
         CancelFadeIn();
-        if (ReferenceEquals(_hoveredCard, this)) _hoveredCard = null;
+        SeriesHover.Exit(this);
         _isAttached = false;
         base.OnDetachedFromVisualTree(e);
     }
 
-    // Tracks the card the pointer is currently over so window-level keyboard
-    // shortcuts (Ctrl+E / Ctrl+R) know which series to act on. Cleared on detach
-    // so a scrolled-away card can't become a stale target.
-    private static SeriesCardDisplay? _hoveredCard;
-    public static Series? HoveredSeries => _hoveredCard?.Series;
-
     protected override void OnPointerEntered(PointerEventArgs e)
     {
-        _hoveredCard = this;
+        SeriesHover.Enter(this, Series);
         base.OnPointerEntered(e);
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
     {
-        if (ReferenceEquals(_hoveredCard, this)) _hoveredCard = null;
+        SeriesHover.Exit(this);
         base.OnPointerExited(e);
     }
 

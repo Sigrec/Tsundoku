@@ -268,7 +268,7 @@ public sealed partial class SharedSeriesCollectionProvider : ReactiveObject, ISh
     /// Supports <c>&amp;</c> (AND) and <c>|</c> (OR) connectors between filter tokens.
     /// Uses a flat list of predicates and connectors to avoid chained closure allocations.
     /// </summary>
-    private static Func<Series, bool>? BuildAdvancedPredicate(string query)
+    internal static Func<Series, bool>? BuildAdvancedPredicate(string query)
     {
         query = query.Trim();
         MatchCollection matches = AdvancedQueryRegex().Matches(query);

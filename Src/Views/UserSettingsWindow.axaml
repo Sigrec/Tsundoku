@@ -280,6 +280,7 @@
                         <Button x:Name="ExportToSpreadSheetButton" Theme="{StaticResource MenuButton}" Click="ExportToSpreadSheetAsync" ToolTip.Tip="Export CSV" i:Attached.Icon="fa7-solid fa7-file-csv"/>
                         <Button Theme="{StaticResource MenuButton}" Click="OpenCoolorsSite" ToolTip.Tip="Coolors" i:Attached.Icon="fa7-solid fa7-palette"/>
                         <Button Theme="{StaticResource MenuButton}" Click="JoinDiscord" ToolTip.Tip="Discord" i:Attached.Icon="fa7-brands fa7-discord"/>
+                        <Button Theme="{StaticResource MenuButton}" Click="OpenDonationLink" ToolTip.Tip="Donate" i:Attached.Icon="fa7-solid fa7-circle-dollar-to-slot"/>
                     </WrapPanel>
                 </StackPanel>
 

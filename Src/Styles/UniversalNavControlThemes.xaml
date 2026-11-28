@@ -44,22 +44,31 @@
 								BorderThickness="{TemplateBinding BorderThickness}"
 								CornerRadius="{TemplateBinding CornerRadius}"
 								IsVisible="False"/>
-						<TextBlock x:Name="PlaceholderTextBlock"
-								Grid.Column="0"
-								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-								Margin="{TemplateBinding Padding}"
-								Text="{TemplateBinding PlaceholderText}"
-								Foreground="{TemplateBinding PlaceholderForeground}"
-								IsVisible="{TemplateBinding SelectionBoxItem, Converter={x:Static ObjectConverters.IsNull}}" />
-						<ContentControl x:Name="ContentPresenter"
-										Content="{TemplateBinding SelectionBoxItem}"
-										ContentTemplate="{TemplateBinding ItemTemplate}"
-										Grid.Column="0"
-										Margin="{TemplateBinding Padding}"
-										VerticalAlignment="Center"
-										HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-										VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+						<!-- Tag, when set, is shown as a dimmed title before the selection, e.g. "Sort  Title" -->
+						<DockPanel Grid.Column="0" Margin="{TemplateBinding Padding}">
+							<TextBlock x:Name="TitleTextBlock"
+									DockPanel.Dock="Left"
+									Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+									IsVisible="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}"
+									FontWeight="Medium"
+									Opacity="0.6"
+									Margin="0,0,6,0"
+									VerticalAlignment="Center" />
+							<Panel>
+								<TextBlock x:Name="PlaceholderTextBlock"
+										HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+										VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+										Text="{TemplateBinding PlaceholderText}"
+										Foreground="{TemplateBinding PlaceholderForeground}"
+										IsVisible="{TemplateBinding SelectionBoxItem, Converter={x:Static ObjectConverters.IsNull}}" />
+								<ContentControl x:Name="ContentPresenter"
+												Content="{TemplateBinding SelectionBoxItem}"
+												ContentTemplate="{TemplateBinding ItemTemplate}"
+												VerticalAlignment="Center"
+												HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+												VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+							</Panel>
+						</DockPanel>
 
 						<Border x:Name="DropDownOverlay"
 								Grid.Column="1"

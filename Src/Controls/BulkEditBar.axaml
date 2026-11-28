@@ -105,6 +105,16 @@
             <Button Classes="bulk" Theme="{StaticResource MenuButton}" Content="Mark Read" Click="MarkAllRead"
                     ToolTip.Tip="Set volumes read to the number of volumes collected"/>
 
+            <Button Classes="bulk" Theme="{StaticResource MenuButton}" ToolTip.Tip="Put the selected series on one of your shelves">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <i:Icon Value="fa7-solid fa7-book-bookmark" FontSize="11"/>
+                    <TextBlock Text="Add to Shelf"/>
+                </StackPanel>
+                <Button.Flyout>
+                    <MenuFlyout Placement="Top" Opening="BuildShelfMenu"/>
+                </Button.Flyout>
+            </Button>
+
             <Button Classes="bulk-icon" Theme="{StaticResource MenuButton}" i:Attached.Icon="fa7-solid fa7-arrows-rotate" ToolTip.Tip="Refresh from AniList / MangaDex" Click="RequestRefresh" Name="RefreshButton"/>
             <Button Classes="bulk-icon" Theme="{StaticResource MenuButton}" i:Attached.Icon="fa7-solid fa7-trash" ToolTip.Tip="Move to trash" Click="RequestTrash"/>
             <Button Classes="bulk-icon" Theme="{StaticResource MenuButton}" i:Attached.Icon="fa7-solid fa7-rotate-left"
