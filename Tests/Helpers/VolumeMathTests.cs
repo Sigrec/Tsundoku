@@ -1,5 +1,3 @@
-using Tsundoku.Helpers;
-
 namespace Tsundoku.Tests.Helpers;
 
 [TestFixture]
@@ -38,10 +36,7 @@ public class VolumeMathTests
     #region Counting and gaps
 
     [Test]
-    public void CountMain_IgnoresSpecials()
-    {
-        Assert.That(VolumeMath.CountMain([0, 1, 2, 18.5m, 19]), Is.EqualTo(3u));
-    }
+    public void CountMain_IgnoresSpecials() => Assert.That(VolumeMath.CountMain([0, 1, 2, 18.5m, 19]), Is.EqualTo(3u));
 
     [Test]
     public void MissingMain_ListsGapsUpToMax()
@@ -58,50 +53,29 @@ public class VolumeMathTests
     }
 
     [Test]
-    public void HasGaps_ContiguousRun_IsFalseEvenWhenIncomplete()
-    {
-        Assert.That(VolumeMath.HasGaps([1, 2, 3], []), Is.False);
-    }
+    public void HasGaps_ContiguousRun_IsFalseEvenWhenIncomplete() => Assert.That(VolumeMath.HasGaps([1, 2, 3], []), Is.False);
 
     [Test]
-    public void HasGaps_SkippedMainVolume_IsTrue()
-    {
-        Assert.That(VolumeMath.HasGaps([1, 2, 4], []), Is.True);
-    }
+    public void HasGaps_SkippedMainVolume_IsTrue() => Assert.That(VolumeMath.HasGaps([1, 2, 4], []), Is.True);
 
     [Test]
-    public void HasGaps_MissingSpecialBelowHighest_IsTrue()
-    {
-        Assert.That(VolumeMath.HasGaps([1, 2, 3], [2.5m]), Is.True);
-    }
+    public void HasGaps_MissingSpecialBelowHighest_IsTrue() => Assert.That(VolumeMath.HasGaps([1, 2, 3], [2.5m]), Is.True);
 
     [Test]
-    public void HasGaps_MissingSpecialAboveHighest_IsFalse()
-    {
-        Assert.That(VolumeMath.HasGaps([1, 2, 3], [3.5m]), Is.False);
-    }
+    public void HasGaps_MissingSpecialAboveHighest_IsFalse() => Assert.That(VolumeMath.HasGaps([1, 2, 3], [3.5m]), Is.False);
 
     #endregion
 
     #region NextToAdd
 
     [Test]
-    public void NextToAdd_BelowMax_AddsAfterHighest()
-    {
-        Assert.That(VolumeMath.NextToAdd([1, 2, 4], maxVolumeCount: 10), Is.EqualTo(5m));
-    }
+    public void NextToAdd_BelowMax_AddsAfterHighest() => Assert.That(VolumeMath.NextToAdd([1, 2, 4], maxVolumeCount: 10), Is.EqualTo(5m));
 
     [Test]
-    public void NextToAdd_AtMax_FillsLowestGap()
-    {
-        Assert.That(VolumeMath.NextToAdd([1, 2, 4, 5], maxVolumeCount: 5), Is.EqualTo(3m));
-    }
+    public void NextToAdd_AtMax_FillsLowestGap() => Assert.That(VolumeMath.NextToAdd([1, 2, 4, 5], maxVolumeCount: 5), Is.EqualTo(3m));
 
     [Test]
-    public void NextToAdd_AllOwned_ReturnsNull()
-    {
-        Assert.That(VolumeMath.NextToAdd([1, 2, 3], maxVolumeCount: 3), Is.Null);
-    }
+    public void NextToAdd_AllOwned_ReturnsNull() => Assert.That(VolumeMath.NextToAdd([1, 2, 3], maxVolumeCount: 3), Is.Null);
 
     #endregion
 

@@ -8,12 +8,12 @@ namespace Tsundoku.Tests.Models;
 [TestFixture]
 public class TsundokuThemeTests
 {
-    private static readonly PropertyInfo[] BrushProperties =
+    private static readonly PropertyInfo[] _brushProperties =
         [.. typeof(TsundokuTheme)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p => p.PropertyType == typeof(SolidColorBrush))];
 
-    private static readonly JsonSerializerOptions SerializerOptions = new()
+    private static readonly JsonSerializerOptions _serializerOptions = new()
     {
         WriteIndented = true,
         Converters = { new SolidColorBrushJsonConverter() },
@@ -27,7 +27,7 @@ public class TsundokuThemeTests
 
         Assert.That(theme.ThemeName, Is.Not.Null.And.Not.Empty, "ThemeName should not be null or empty");
 
-        foreach (PropertyInfo prop in BrushProperties)
+        foreach (PropertyInfo prop in _brushProperties)
         {
             object? value = prop.GetValue(theme);
             Assert.That(value, Is.Not.Null, $"{prop.Name} should not be null on DEFAULT_THEME");
@@ -47,7 +47,7 @@ public class TsundokuThemeTests
         }
 
         // Verify brush instances are different objects
-        foreach (PropertyInfo prop in BrushProperties)
+        foreach (PropertyInfo prop in _brushProperties)
         {
             SolidColorBrush? originalBrush = (SolidColorBrush?)prop.GetValue(original);
             SolidColorBrush? cloneBrush = (SolidColorBrush?)prop.GetValue(clone);
@@ -144,13 +144,13 @@ public class TsundokuThemeTests
     {
         TsundokuTheme original = DEFAULT_THEME.Cloning();
 
-        string json = JsonSerializer.Serialize(original, SerializerOptions);
-        TsundokuTheme? deserialized = JsonSerializer.Deserialize<TsundokuTheme>(json, SerializerOptions);
+        string json = JsonSerializer.Serialize(original, _serializerOptions);
+        TsundokuTheme? deserialized = JsonSerializer.Deserialize<TsundokuTheme>(json, _serializerOptions);
 
         Assert.That(deserialized, Is.Not.Null, "Deserialized theme should not be null");
         Assert.That(deserialized!.ThemeName, Is.EqualTo(original.ThemeName), "ThemeName should survive round-trip");
 
-        foreach (PropertyInfo prop in BrushProperties)
+        foreach (PropertyInfo prop in _brushProperties)
         {
             SolidColorBrush? originalBrush = (SolidColorBrush?)prop.GetValue(original);
             SolidColorBrush? deserializedBrush = (SolidColorBrush?)prop.GetValue(deserialized);

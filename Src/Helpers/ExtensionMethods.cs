@@ -18,13 +18,13 @@ public static partial class ExtensionMethods
     /// </summary>
     public static string CollapseExcessNewlines(this string input) => string.IsNullOrEmpty(input) || !input.Contains("\n\n\n", StringComparison.Ordinal) ? input : ExcessNewlinesRegex().Replace(input, "\n\n");
 
-    private static readonly SearchValues<char> SmartQuoteChars = SearchValues.Create(
+    private static readonly SearchValues<char> _smartQuoteChars = SearchValues.Create(
     [
         '\u201C', '\u201D', '\u201E', '\u201F',
         '\u2018', '\u2019', '\u201A', '\u201B',
     ]);
 
-    private static readonly SearchValues<char> WhitespaceChars = SearchValues.Create(
+    private static readonly SearchValues<char> _whitespaceChars = SearchValues.Create(
     [
         '\u0020', '\u00A0', '\u1680', '\u2000', '\u2001', '\u2002', '\u2003', '\u2004', '\u2005', '\u2006', '\u2007', '\u2008', '\u2009', '\u200A', '\u202F', '\u205F', '\u3000', '\u2028', '\u2029', '\u0009', '\u000A', '\u000B', '\u000C', '\u000D', '\u0085',
     ]);
@@ -35,7 +35,7 @@ public static partial class ExtensionMethods
     /// </summary>
     public static string NormalizeQuotes(this string input)
     {
-        return string.IsNullOrEmpty(input) || input.AsSpan().IndexOfAny(SmartQuoteChars) < 0
+        return string.IsNullOrEmpty(input) || input.AsSpan().IndexOfAny(_smartQuoteChars) < 0
             ? input
             : string.Create(input.Length, input, (span, src) =>
         {
@@ -153,7 +153,7 @@ public static partial class ExtensionMethods
         if (string.IsNullOrEmpty(input)) return input;
 
         ReadOnlySpan<char> src = input;
-        if (src.IndexOfAny(WhitespaceChars) < 0) return input;
+        if (src.IndexOfAny(_whitespaceChars) < 0) return input;
 
         const int StackThreshold = 512;
         char[]? rented = src.Length > StackThreshold ? ArrayPool<char>.Shared.Rent(src.Length) : null;
@@ -162,7 +162,7 @@ public static partial class ExtensionMethods
         int dstIdx = 0;
         foreach (char ch in src)
         {
-            if (!WhitespaceChars.Contains(ch))
+            if (!_whitespaceChars.Contains(ch))
             {
                 dst[dstIdx++] = ch;
             }

@@ -14,7 +14,7 @@ namespace Tsundoku.Clients;
 /// </summary>
 public sealed partial class AniList
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private readonly AniListGraphQLClient _aniListClient;
 
     /// <summary>Extra seconds added to rate limit delays to avoid hitting the limit again immediately.</summary>
@@ -39,7 +39,7 @@ public sealed partial class AniList
     private const string StaffSeparator = " | ";
 
     /// <summary>Length of the staff separator, used when trimming trailing separators.</summary>
-    private static readonly int StaffSeparatorLength = StaffSeparator.Length;
+    private static readonly int _staffSeparatorLength = StaffSeparator.Length;
 
     [GeneratedRegex(@"(?is)<i>Note[s]?:.*?</i>|<br\s*/?>|\(Source:.*?\)", RegexOptions.IgnoreCase)] private static partial Regex AniListDescRegex();
     [GeneratedRegex(@"(?:\s*\n)?(?:<br\s*/?>\s*){2,}(?:\n\s*)?", RegexOptions.IgnoreCase)] private static partial Regex AniListBreakRegex();
@@ -48,7 +48,7 @@ public sealed partial class AniList
     [GeneratedRegex(@"</?[^>]+>")] private static partial Regex HtmlTagStripRegex();
     [GeneratedRegex("[“”‘’]")] private static partial Regex SmartQuotesRegex();
 
-    private static readonly string[] VALID_STAFF_ROLES = ["Story & Art", "Story", "Art", "Original Creator", "Character Design", "Cover Illustration", "Illustration", "Mechanical Design", "Original Story", "Original Character Design", "Original Story", "Supervisor"];
+    private static readonly string[] _validStaffRoles = ["Story & Art", "Story", "Art", "Original Creator", "Character Design", "Cover Illustration", "Illustration", "Mechanical Design", "Original Story", "Original Character Design", "Original Story", "Supervisor"];
 
     /// <summary>
     /// Initializes a new instance of <see cref="AniList"/> with the specified GraphQL client.
@@ -225,7 +225,7 @@ public sealed partial class AniList
     {
         try
         {
-            LOGGER.Info("Getting AniList Data for {Context}...", contextLabel);
+            _logger.Info("Getting AniList Data for {Context}...", contextLabel);
 
             string field;
             string variableDeclarations;
@@ -288,17 +288,17 @@ public sealed partial class AniList
 
             if (response is null)
             {
-                LOGGER.Warn("AniList query for {Context} returned null", contextLabel);
+                _logger.Warn("AniList query for {Context} returned null", contextLabel);
                 return null;
             }
 
-            LOGGER.Debug("Finished getting AniList Data for {Context}", contextLabel);
+            _logger.Debug("Finished getting AniList Data for {Context}", contextLabel);
 
             return response.Data;
         }
         catch (Exception ex)
         {
-            LOGGER.Error("AniList query for {Context} failed -> {Error}", contextLabel, ex.Message);
+            _logger.Error("AniList query for {Context} failed -> {Error}", contextLabel, ex.Message);
             return null;
         }
     }
@@ -317,7 +317,7 @@ public sealed partial class AniList
         {
             if (cancellationToken.IsCancellationRequested)
             {
-                LOGGER.Info("Request canceled before sending GraphQL query.");
+                _logger.Info("Request canceled before sending GraphQL query.");
                 return null;
             }
 
@@ -326,7 +326,7 @@ public sealed partial class AniList
                 TimeSpan pendingWait = new(Interlocked.Read(ref _rateLimitResumeUtcTicks) - DateTime.UtcNow.Ticks);
                 if (pendingWait > TimeSpan.Zero)
                 {
-                    LOGGER.Info("AniList rate limit budget exhausted. Waiting {Delay} before sending {Context}.", pendingWait, context);
+                    _logger.Info("AniList rate limit budget exhausted. Waiting {Delay} before sending {Context}.", pendingWait, context);
                     await Task.Delay(pendingWait, cancellationToken);
                 }
 
@@ -348,20 +348,20 @@ public sealed partial class AniList
                     if (headersDelay.HasValue)
                     {
                         delay = headersDelay.Value;
-                        LOGGER.Warn("HTTP 429 Too Many Requests (attempt {Attempt}/{Max}). Delaying for {Delay} based on 'Retry-After'.", attempts, maxRetries, delay.TotalSeconds);
+                        _logger.Warn("HTTP 429 Too Many Requests (attempt {Attempt}/{Max}). Delaying for {Delay} based on 'Retry-After'.", attempts, maxRetries, delay.TotalSeconds);
                     }
                     else
                     {
                         // Fallback if Retry-After is unexpectedly missing from GraphQLHttpRequestException's response headers
                         delay = TimeSpan.FromSeconds(Math.Pow(2, attempts) * BackoffBaseWithHeaders + RateLimitPaddingSeconds);
-                        LOGGER.Warn("HTTP 429 Too Many Requests (attempt {Attempt}/{Max}). 'Retry-After' header not found in GraphQLHttpRequestException.ResponseHeaders Retrying after fallback delay of {FallbackDelay}.", attempts, maxRetries, delay.TotalSeconds);
+                        _logger.Warn("HTTP 429 Too Many Requests (attempt {Attempt}/{Max}). 'Retry-After' header not found in GraphQLHttpRequestException.ResponseHeaders Retrying after fallback delay of {FallbackDelay}.", attempts, maxRetries, delay.TotalSeconds);
                     }
                 }
                 else
                 {
                     // Fallback if GraphQLHttpRequestException's ResponseHeaders are null (very unlikely for a 429 response)
                     delay = TimeSpan.FromSeconds(Math.Pow(2, attempts) * BackoffBaseWithoutHeaders + RateLimitPaddingSeconds); // Longer fallback
-                    LOGGER.Warn("HTTP 429 Too Many Requests (attempt {Attempt}/{Max}). GraphQLHttpRequestException did not contain ResponseHeaders. Retrying after fallback delay of {FallbackDelay}.", attempts, maxRetries, delay.TotalSeconds);
+                    _logger.Warn("HTTP 429 Too Many Requests (attempt {Attempt}/{Max}). GraphQLHttpRequestException did not contain ResponseHeaders. Retrying after fallback delay of {FallbackDelay}.", attempts, maxRetries, delay.TotalSeconds);
                 }
 
                 await Task.Delay(delay, cancellationToken);
@@ -370,28 +370,28 @@ public sealed partial class AniList
             catch (GraphQLHttpRequestException ex) when (ex.StatusCode == HttpStatusCode.InternalServerError)
             {
                 attempts++;
-                LOGGER.Warn("AniList returned 500 for {Context} (attempt {Attempt}/{Max}). Retrying after {Seconds}s...", context, attempts, maxRetries, RateLimitPaddingSeconds);
+                _logger.Warn("AniList returned 500 for {Context} (attempt {Attempt}/{Max}). Retrying after {Seconds}s...", context, attempts, maxRetries, RateLimitPaddingSeconds);
                 await Task.Delay(TimeSpan.FromSeconds(RateLimitPaddingSeconds), cancellationToken);
                 continue;
             }
             catch (GraphQLHttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
             {
-                LOGGER.Warn("{Series} not found", context);
+                _logger.Warn("{Series} not found", context);
                 return null;
             }
             catch (TaskCanceledException)
             {
-                LOGGER.Debug("Request canceled during send or delay.");
+                _logger.Debug("Request canceled during send or delay.");
                 return null;
             }
             catch (Exception ex)
             {
-                LOGGER.Error(ex, "Unexpected error during GraphQL request -> ");
+                _logger.Error(ex, "Unexpected error during GraphQL request -> ");
                 return null;
             }
         }
 
-        LOGGER.Error("Exceeded maximum retry attempts ({MaxRetries}) due to rate limiting.");
+        _logger.Error("Exceeded maximum retry attempts ({MaxRetries}) due to rate limiting.");
         return null;
     }
 
@@ -407,7 +407,7 @@ public sealed partial class AniList
             return;
         }
 
-        LOGGER.Debug("AniList Rate Remaining = {Remaining}", remaining);
+        _logger.Debug("AniList Rate Remaining = {Remaining}", remaining);
         if (remaining > 0)
         {
             return;
@@ -427,7 +427,7 @@ public sealed partial class AniList
 
         delay += TimeSpan.FromSeconds(RateLimitPaddingSeconds);
         Interlocked.Exchange(ref _rateLimitResumeUtcTicks, (nowUtc + delay).Ticks);
-        LOGGER.Warn("AniList rate limit budget used up. Next request held for {Delay}.", delay);
+        _logger.Warn("AniList rate limit budget used up. Next request held for {Delay}.", delay);
     }
 
     /// <summary>
@@ -444,7 +444,7 @@ public sealed partial class AniList
         if (headers.TryGetValues("X-RateLimit-Remaining", out IEnumerable<string>? remainingValues) &&
             short.TryParse(remainingValues.FirstOrDefault(), out short remaining))
         {
-            LOGGER.Debug("AniList Rate Remaining = {Remaining}", remaining);
+            _logger.Debug("AniList Rate Remaining = {Remaining}", remaining);
 
             if (remaining > 0)
             {
@@ -453,17 +453,17 @@ public sealed partial class AniList
         }
         else
         {
-            LOGGER.Warn("AniList response missing or invalid 'X-RateLimit-Remaining' header.");
+            _logger.Warn("AniList response missing or invalid 'X-RateLimit-Remaining' header.");
         }
 
         if (headers.TryGetValues("Retry-After", out IEnumerable<string>? retryAfterValues) &&
             short.TryParse(retryAfterValues.FirstOrDefault(), out short delaySeconds))
         {
-            LOGGER.Warn("AniList rate limit reached. Delaying for {Seconds} seconds.", delaySeconds + paddingSeconds);
+            _logger.Warn("AniList rate limit reached. Delaying for {Seconds} seconds.", delaySeconds + paddingSeconds);
             return TimeSpan.FromSeconds(delaySeconds + paddingSeconds);
         }
 
-        LOGGER.Warn("AniList response missing or invalid 'Retry-After' header. Defaulting to 90s.");
+        _logger.Warn("AniList response missing or invalid 'Retry-After' header. Defaulting to 90s.");
         return TimeSpan.FromSeconds(90); // fallback to prevent hammering the API
     }
 
@@ -529,7 +529,7 @@ public sealed partial class AniList
     {
         if (genres.ValueKind != JsonValueKind.Array || genres.GetArrayLength() == 0)
         {
-            LOGGER.Info("No genre(s) returned for {Title} from AniList", romajiTitle);
+            _logger.Info("No genre(s) returned for {Title} from AniList", romajiTitle);
             return [];
         }
 
@@ -562,26 +562,26 @@ public sealed partial class AniList
             {
                 string romajiTitle = romajiElement.GetString()!;
                 newTitles["Romaji"] = romajiTitle;
-                LOGGER.Debug("Added AniList romaji title: {Title}", romajiTitle);
+                _logger.Debug("Added AniList romaji title: {Title}", romajiTitle);
             }
 
             if (titleElement.TryGetProperty("english", out JsonElement englishElement) && englishElement.ValueKind == JsonValueKind.String)
             {
                 string englishTitle = englishElement.GetString()!;
                 newTitles["English"] = englishTitle;
-                LOGGER.Debug("Added AniList English title: {Title}", englishTitle);
+                _logger.Debug("Added AniList English title: {Title}", englishTitle);
             }
 
             if (titleElement.TryGetProperty("native", out JsonElement nativeElement) && nativeElement.ValueKind == JsonValueKind.String)
             {
                 string nativeTitle = nativeElement.GetString()!;
                 newTitles["Japanese"] = nativeTitle;
-                LOGGER.Debug("Added AniList Japanese title: {Title}", nativeTitle);
+                _logger.Debug("Added AniList Japanese title: {Title}", nativeTitle);
             }
         }
         else
         {
-            LOGGER.Info("AniList series data is missing the 'title' object or it's not an object.");
+            _logger.Info("AniList series data is missing the 'title' object or it's not an object.");
         }
     }
 
@@ -600,7 +600,7 @@ public sealed partial class AniList
             staffEdges.ValueKind != JsonValueKind.Array)
         {
             nativeStaff = fullStaff = string.Empty;
-            LOGGER.Debug("Input media data does not have staff property");
+            _logger.Debug("Input media data does not have staff property");
             return false;
         }
 
@@ -618,9 +618,9 @@ public sealed partial class AniList
             }
 
             string role = StaffRegex().Replace(roleRaw, string.Empty).Trim();
-            if (!VALID_STAFF_ROLES.Contains(role, StringComparer.OrdinalIgnoreCase))
+            if (!_validStaffRoles.Contains(role, StringComparer.OrdinalIgnoreCase))
             {
-                LOGGER.Debug("{Role} is not a valid role, skipping staff member", role);
+                _logger.Debug("{Role} is not a valid role, skipping staff member", role);
                 continue;
             }
 
@@ -686,16 +686,16 @@ public sealed partial class AniList
             }
         }
 
-        nativeStaff = nativeBuilder.Length > StaffSeparatorLength ? nativeBuilder.ToString(0, nativeBuilder.Length - StaffSeparatorLength) : string.Empty;
-        fullStaff = fullBuilder.Length > StaffSeparatorLength ? fullBuilder.ToString(0, fullBuilder.Length - StaffSeparatorLength) : string.Empty;
+        nativeStaff = nativeBuilder.Length > _staffSeparatorLength ? nativeBuilder.ToString(0, nativeBuilder.Length - _staffSeparatorLength) : string.Empty;
+        fullStaff = fullBuilder.Length > _staffSeparatorLength ? fullBuilder.ToString(0, fullBuilder.Length - _staffSeparatorLength) : string.Empty;
 
         if (nativeStaff.Length == 0 && fullStaff.Length == 0)
         {
-            LOGGER.Info("AniList staff extraction found no valid entries.");
+            _logger.Info("AniList staff extraction found no valid entries.");
         }
         else
         {
-            LOGGER.Debug("Extracted AniList staff — Native: {NativeStaff}, Full: {FullStaff}", nativeStaff, fullStaff);
+            _logger.Debug("Extracted AniList staff — Native: {NativeStaff}, Full: {FullStaff}", nativeStaff, fullStaff);
         }
 
         bool hasNextPage = staffData.TryGetProperty("pageInfo", out JsonElement pageInfo)

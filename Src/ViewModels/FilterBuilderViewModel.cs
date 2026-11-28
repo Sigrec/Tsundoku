@@ -12,7 +12,7 @@ namespace Tsundoku.ViewModels;
 
 public sealed partial class FilterBuilderViewModel : ReactiveObject, IDisposable
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private readonly CompositeDisposable _disposables = [];
 
     public ObservableCollection<FilterChipViewModel> Chips { get; } = [];
@@ -99,7 +99,7 @@ public sealed partial class FilterBuilderViewModel : ReactiveObject, IDisposable
         if (!query.Equals(SynthesizedQuery, StringComparison.Ordinal))
         {
             SynthesizedQuery = query;
-            LOGGER.Debug("Filter query synthesized: {Query}", query);
+            _logger.Debug("Filter query synthesized: {Query}", query);
         }
     }
 

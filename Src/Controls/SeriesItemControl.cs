@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Microsoft.Extensions.DependencyInjection;
 using Tsundoku.Helpers;
@@ -51,10 +50,7 @@ public abstract class SeriesItemControl : UserControl
     static SeriesItemControl() =>
         SeriesProperty.Changed.AddClassHandler<SeriesItemControl>((control, e) => control.OnSeriesChanged(e));
 
-    protected SeriesItemControl()
-    {
-        AddHandler(PointerPressedEvent, OnSelectionPointerPressed, RoutingStrategies.Tunnel);
-    }
+    protected SeriesItemControl() => AddHandler(PointerPressedEvent, OnSelectionPointerPressed, RoutingStrategies.Tunnel);
 
     private void OnSelectionPointerPressed(object? sender, PointerPressedEventArgs e)
     {

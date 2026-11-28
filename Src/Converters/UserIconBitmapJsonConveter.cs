@@ -4,7 +4,7 @@ namespace Tsundoku.Converters;
 
 public sealed class UserIconBitmapJsonConverter : JsonConverter<Bitmap>
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     public override Bitmap? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
@@ -12,7 +12,7 @@ public sealed class UserIconBitmapJsonConverter : JsonConverter<Bitmap>
 
         if (string.IsNullOrWhiteSpace(base64String))
         {
-            LOGGER.Warn("Attempted to read null or empty Base64 string for Bitmap.");
+            _logger.Warn("Attempted to read null or empty Base64 string for Bitmap.");
             return null;
         }
 
@@ -24,12 +24,12 @@ public sealed class UserIconBitmapJsonConverter : JsonConverter<Bitmap>
         }
         catch (FormatException ex)
         {
-            LOGGER.Error(ex, "Failed to convert Base64 string to byte array (invalid format).");
+            _logger.Error(ex, "Failed to convert Base64 string to byte array (invalid format).");
             return null;
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to read and scale Bitmap from JSON (conversion or scaling error).");
+            _logger.Error(ex, "Failed to read and scale Bitmap from JSON (conversion or scaling error).");
             return null;
         }
     }
@@ -39,7 +39,7 @@ public sealed class UserIconBitmapJsonConverter : JsonConverter<Bitmap>
         if (value is null)
         {
             writer.WriteNullValue();
-            LOGGER.Warn("Writing null Bitmap to JSON.");
+            _logger.Warn("Writing null Bitmap to JSON.");
             return;
         }
 
@@ -53,7 +53,7 @@ public sealed class UserIconBitmapJsonConverter : JsonConverter<Bitmap>
             if (pngBytes is null)
             {
                 writer.WriteNullValue();
-                LOGGER.Error("Failed to convert Bitmap to PNG bytes for serialization.");
+                _logger.Error("Failed to convert Bitmap to PNG bytes for serialization.");
                 return;
             }
 
@@ -61,7 +61,7 @@ public sealed class UserIconBitmapJsonConverter : JsonConverter<Bitmap>
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to write Bitmap to JSON as Base64 string.");
+            _logger.Error(ex, "Failed to write Bitmap to JSON as Base64 string.");
             writer.WriteNullValue();
         }
     }

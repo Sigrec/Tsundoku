@@ -359,7 +359,7 @@ public sealed partial class TsundokuTheme : ReactiveObject, ICloneable, ICompara
 
     public sealed class SolidColorBrushJsonConverter : JsonConverter<SolidColorBrush>
     {
-        private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger(); // Logger for the converter
+        private static readonly Logger _logger = LogManager.GetCurrentClassLogger(); // Logger for the converter
 
         public override SolidColorBrush? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
@@ -367,7 +367,7 @@ public sealed partial class TsundokuTheme : ReactiveObject, ICloneable, ICompara
 
             if (string.IsNullOrWhiteSpace(hex))
             {
-                LOGGER.Warn("SolidColorBrushJsonConverter: Hex string is null or whitespace, returning null brush.");
+                _logger.Warn("SolidColorBrushJsonConverter: Hex string is null or whitespace, returning null brush.");
                 return null;
             }
 
@@ -378,7 +378,7 @@ public sealed partial class TsundokuTheme : ReactiveObject, ICloneable, ICompara
             }
             catch (Exception ex)
             {
-                LOGGER.Error(ex, $"SolidColorBrushJsonConverter: Error parsing hex '{hex}': {ex.Message}. Returning null brush.");
+                _logger.Error(ex, $"SolidColorBrushJsonConverter: Error parsing hex '{hex}': {ex.Message}. Returning null brush.");
                 return null;
             }
         }
@@ -388,7 +388,7 @@ public sealed partial class TsundokuTheme : ReactiveObject, ICloneable, ICompara
             if (value is null)
             {
                 writer.WriteNullValue();
-                LOGGER.Warn("SolidColorBrushJsonConverter: Writing null value for SolidColorBrush.");
+                _logger.Warn("SolidColorBrushJsonConverter: Writing null value for SolidColorBrush.");
                 return;
             }
 

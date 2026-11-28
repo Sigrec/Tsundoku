@@ -7,14 +7,14 @@ namespace Tsundoku.Tests.Controls;
 [TestFixture]
 public class VolumeStripTests
 {
-    private static readonly MethodInfo GetUnitsMethod =
+    private static readonly MethodInfo _getUnitsMethod =
         typeof(VolumeStrip).GetMethod("GetUnits", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
-    private static readonly FieldInfo MissingMainPenField =
+    private static readonly FieldInfo _missingMainPenField =
         typeof(VolumeStrip).GetField("_missingMainPen", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
     private static List<(decimal Volume, bool IsSpecial, bool IsOwned)> GetUnits(VolumeStrip strip) =>
-        (List<(decimal Volume, bool IsSpecial, bool IsOwned)>)GetUnitsMethod.Invoke(strip, null)!;
+        (List<(decimal Volume, bool IsSpecial, bool IsOwned)>)_getUnitsMethod.Invoke(strip, null)!;
 
     [AvaloniaTest]
     public void Units_AreReused_UntilAVolumePropertyChanges()
@@ -34,7 +34,7 @@ public class VolumeStripTests
 
         strip.OwnedVolumes = [1m, 2m, 3m];
 
-        Assert.That(GetUnits(strip).Select(u => u.IsOwned), Is.EqualTo(new[] { true, true, true }));
+        Assert.That(GetUnits(strip).Select(u => u.IsOwned), Is.EqualTo([true, true, true]));
     }
 
     [AvaloniaTest]
@@ -57,10 +57,10 @@ public class VolumeStripTests
     public void MissingPen_IsCleared_WhenFillChanges()
     {
         VolumeStrip strip = new() { Fill = Brushes.Red };
-        MissingMainPenField.SetValue(strip, new Pen(Brushes.Red, 1));
+        _missingMainPenField.SetValue(strip, new Pen(Brushes.Red, 1));
 
         strip.Fill = Brushes.Blue;
 
-        Assert.That(MissingMainPenField.GetValue(strip), Is.Null);
+        Assert.That(_missingMainPenField.GetValue(strip), Is.Null);
     }
 }

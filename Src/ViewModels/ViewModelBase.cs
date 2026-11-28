@@ -15,7 +15,7 @@ namespace Tsundoku.ViewModels;
 /// </summary>
 public partial class ViewModelBase : ReactiveObject
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>Gets or sets the current collection filter text.</summary>
     public static string? Filter { get; set; }
@@ -79,14 +79,14 @@ public partial class ViewModelBase : ReactiveObject
     {
         await Task.Run(() =>
         {
-            LOGGER.Info("Opening Link {Link}", link);
+            _logger.Info("Opening Link {Link}", link);
             try
             {
                 Process.Start(new ProcessStartInfo(link) { UseShellExecute = true });
             }
             catch (Exception other)
             {
-                LOGGER.Error(other.Message);
+                _logger.Error(other.Message);
             }
         });
     }

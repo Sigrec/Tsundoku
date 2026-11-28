@@ -5,7 +5,7 @@ namespace Tsundoku.Helpers;
 
 public static class WindowHelper
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
     /// Wires up standard Opened/Closing handlers for managed child windows that hide instead of close.
@@ -57,7 +57,7 @@ public static class WindowHelper
     {
         if (windowInstance is null)
         {
-            LOGGER.Error("{Window} instance is null. Cannot open window", windowNameForLogging);
+            _logger.Error("{Window} instance is null. Cannot open window", windowNameForLogging);
             return null;
         }
 
@@ -80,7 +80,7 @@ public static class WindowHelper
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to open or activate {Window}", windowNameForLogging);
+            _logger.Error(ex, "Failed to open or activate {Window}", windowNameForLogging);
             return null;
         }
     }
@@ -105,7 +105,7 @@ public static class WindowHelper
     {
         if (dialogInstance is null)
         {
-            LOGGER.Error("{Window} instance is null. Cannot open dialog", windowNameForLogging);
+            _logger.Error("{Window} instance is null. Cannot open dialog", windowNameForLogging);
             return default; // Return default if instance is null
         }
 
@@ -115,16 +115,16 @@ public static class WindowHelper
             dialogInstance.WindowStartupLocation = WindowStartupLocation.CenterOwner;
             dialogInstance.WindowState = WindowState.Normal;
             GlassmorphismService.ApplyToWindow(dialogInstance, GlassmorphismService.IsEnabled);
-            LOGGER.Debug("Opening {Window} as a modal dialog", windowNameForLogging);
+            _logger.Debug("Opening {Window} as a modal dialog", windowNameForLogging);
 
             // Await ShowDialog, passing the TResult type argument to get the dialog's return value
             TResult? result = await dialogInstance.ShowDialog<TResult?>(parentWindow);
-            LOGGER.Debug("{Window} dialog closed with result: {Result}", windowNameForLogging, result);
+            _logger.Debug("{Window} dialog closed with result: {Result}", windowNameForLogging, result);
             return result;
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to open {Window} as a dialog", windowNameForLogging);
+            _logger.Error(ex, "Failed to open {Window} as a dialog", windowNameForLogging);
             return default; // Return default on error
         }
     }

@@ -16,7 +16,7 @@ namespace Tsundoku.ViewModels;
 /// </summary>
 public sealed partial class EditSeriesInfoViewModel : ViewModelBase, IDisposable
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private readonly ISharedSeriesCollectionProvider? _sharedSeriesProvider;
     [Reactive] public partial Series Series { get; set; }
     [Reactive] public partial int DemographicIndex { get; set; }
@@ -93,7 +93,7 @@ public sealed partial class EditSeriesInfoViewModel : ViewModelBase, IDisposable
                 return;
 
             default:
-                LOGGER.Error("{Action} is not supported for genre changes", e.Action);
+                _logger.Error("{Action} is not supported for genre changes", e.Action);
                 throw new ArgumentOutOfRangeException(nameof(e.Action), e.Action, "Unsupported collection change action.");
         }
     }

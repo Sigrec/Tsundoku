@@ -17,7 +17,7 @@ internal partial class ChangelogModelContext : JsonSerializerContext { }
 /// </summary>
 public static class Changelog
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>Gets the loaded changelog entries keyed by version string.</summary>
     public static readonly FrozenDictionary<string, ChangelogEntry> Entries = LoadEntries();
@@ -37,7 +37,7 @@ public static class Changelog
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to load changelog.json from embedded resources");
+            _logger.Error(ex, "Failed to load changelog.json from embedded resources");
             return [];
         }
     }

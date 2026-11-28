@@ -18,7 +18,7 @@ namespace Tsundoku.ViewModels;
 /// </summary>
 public sealed partial class UserSettingsViewModel : ViewModelBase
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     [Reactive] public partial bool IsChangeUsernameButtonEnabled { get; set; }
     [Reactive] public partial bool BooksAMillionMember { get; set; }
     [Reactive] public partial bool KinokuniyaUSAMember { get; set; }
@@ -77,7 +77,7 @@ public sealed partial class UserSettingsViewModel : ViewModelBase
             .Subscribe(currency =>
             {
                 UpdateUserCurrency(currency);
-                LOGGER.Info("Currency Changed To {Currency}", currency);
+                _logger.Info("Currency Changed To {Currency}", currency);
             })
             .DisposeWith(_disposables);
 
@@ -106,7 +106,7 @@ public sealed partial class UserSettingsViewModel : ViewModelBase
             .Subscribe(count =>
             {
                 _userService.UpdateUser(user => user.BackupRetentionCount = count);
-                LOGGER.Debug("Updated BackupRetentionCount to {Value}", count);
+                _logger.Debug("Updated BackupRetentionCount to {Value}", count);
             })
             .DisposeWith(_disposables);
 
@@ -131,7 +131,7 @@ public sealed partial class UserSettingsViewModel : ViewModelBase
             .Subscribe(value =>
             {
                 _userService.UpdateUser(user => user.RefreshCovers = value);
-                LOGGER.Debug("Updated RefreshCovers to {Value}", value);
+                _logger.Debug("Updated RefreshCovers to {Value}", value);
             })
             .DisposeWith(_disposables);
 
@@ -143,7 +143,7 @@ public sealed partial class UserSettingsViewModel : ViewModelBase
             {
                 _userService.UpdateUser(user => user.GlassmorphismEnabled = value);
                 GlassmorphismService.Apply(value);
-                LOGGER.Debug("Updated GlassmorphismEnabled to {Value}", value);
+                _logger.Debug("Updated GlassmorphismEnabled to {Value}", value);
             })
             .DisposeWith(_disposables);
 
@@ -154,7 +154,7 @@ public sealed partial class UserSettingsViewModel : ViewModelBase
             .Subscribe(value =>
             {
                 _userService.UpdateUser(user => user.PreferNearlyCompleteSeriesPick = value);
-                LOGGER.Debug("Updated PreferNearlyCompleteSeriesPick to {Value}", value);
+                _logger.Debug("Updated PreferNearlyCompleteSeriesPick to {Value}", value);
             })
             .DisposeWith(_disposables);
 
@@ -167,7 +167,7 @@ public sealed partial class UserSettingsViewModel : ViewModelBase
                 string? persisted = value == OffOption ? null : value;
                 _userService.UpdateUser(user => user.SecondaryCurrency = persisted);
                 this.RaisePropertyChanged(nameof(IsSecondaryCurrencyActive));
-                LOGGER.Debug("Updated SecondaryCurrency to {Value}", persisted ?? "(off)");
+                _logger.Debug("Updated SecondaryCurrency to {Value}", persisted ?? "(off)");
             })
             .DisposeWith(_disposables);
     }
@@ -245,7 +245,7 @@ public sealed partial class UserSettingsViewModel : ViewModelBase
         _userService.UpdateUser(user => user.BackupFolderPath = persisted);
         RefreshBackupFolderDisplay(persisted);
         BackupStatus = string.Empty;
-        LOGGER.Info("Backup folder set to {Folder}", persisted ?? "(default)");
+        _logger.Info("Backup folder set to {Folder}", persisted ?? "(default)");
     }
 
     /// <summary>Saves the collection, then writes a dated backup immediately.</summary>
@@ -270,7 +270,7 @@ public sealed partial class UserSettingsViewModel : ViewModelBase
     private void UpdateMembership(string websiteTitle, bool isMember)
     {
         _userService.UpdateUser(user => user.Memberships[websiteTitle] = isMember);
-        LOGGER.Debug("Updated {site} Membership to {isMember}", websiteTitle, isMember);
+        _logger.Debug("Updated {site} Membership to {isMember}", websiteTitle, isMember);
     }
 
     /// <summary>
@@ -327,11 +327,11 @@ public sealed partial class UserSettingsViewModel : ViewModelBase
 
                     if (success)
                     {
-                        LOGGER.Info("Successfully added series {Series} | {Format} | {Publisher} | {Count} from Libib", entry.Key.Title, entry.Key.Format, entry.Key.Publisher, entry.Value);
+                        _logger.Info("Successfully added series {Series} | {Format} | {Publisher} | {Count} from Libib", entry.Key.Title, entry.Key.Format, entry.Key.Publisher, entry.Value);
                     }
                     else
                     {
-                        LOGGER.Info("Unable to add series {Series} from Libib", entry.Key.Title);
+                        _logger.Info("Unable to add series {Series} from Libib", entry.Key.Title);
                     }
                 }
             }
@@ -365,11 +365,11 @@ public sealed partial class UserSettingsViewModel : ViewModelBase
 
                     if (success)
                     {
-                        LOGGER.Info("Successfully added series {Series} | {Format} | {Publisher} | {Count} from Goodreads", entry.Key.Title, entry.Key.Format, entry.Key.Publisher, entry.Value);
+                        _logger.Info("Successfully added series {Series} | {Format} | {Publisher} | {Count} from Goodreads", entry.Key.Title, entry.Key.Format, entry.Key.Publisher, entry.Value);
                     }
                     else
                     {
-                        LOGGER.Info("Unable to add series {Series} from Goodreads", entry.Key.Title);
+                        _logger.Info("Unable to add series {Series} from Goodreads", entry.Key.Title);
                     }
                 }
             }
@@ -385,7 +385,7 @@ public sealed partial class UserSettingsViewModel : ViewModelBase
         await _loadingDialogService.ShowAsync("Exporting Data to CSV", async vm =>
         {
             vm.IsLoadingIndeterminate = true;
-            LOGGER.Info("Exporting User Collection to CSV Spreadhseet");
+            _logger.Info("Exporting User Collection to CSV Spreadhseet");
             string filePath = AppFileHelper.GetFilePath("TsundokuCollection.csv");
             string userNotes = CurrentUser.Notes;
             TsundokuLanguage userLanguage = CurrentUser.Language;
@@ -441,12 +441,12 @@ public sealed partial class UserSettingsViewModel : ViewModelBase
                 try
                 {
                     await File.WriteAllTextAsync(filePath, output.ToString(), Encoding.UTF8);
-                    LOGGER.Info("Exported Spreadsheet Data to -> {filePath}", filePath);
+                    _logger.Info("Exported Spreadsheet Data to -> {filePath}", filePath);
                     await OpenSiteLink(filePath);
                 }
                 catch (Exception ex)
                 {
-                    LOGGER.Warn("Could not Export Collection Spreadsheet Data to -> {filePath}\n{ex.Message}", filePath, ex.Message);
+                    _logger.Warn("Could not Export Collection Spreadsheet Data to -> {filePath}\n{ex.Message}", filePath, ex.Message);
                 }
             });
         }, owner);
@@ -501,11 +501,11 @@ public sealed partial class UserSettingsViewModel : ViewModelBase
                         coverPath: series.Cover);
 
                     _userService.RefreshSeries(series, refreshed);
-                    LOGGER.Info("Refreshed {Title}", series.Titles[TsundokuLanguage.Romaji]);
+                    _logger.Info("Refreshed {Title}", series.Titles[TsundokuLanguage.Romaji]);
                 }
                 catch (Exception ex)
                 {
-                    LOGGER.Error(ex, "Failed to refresh {Title}", series.Titles[TsundokuLanguage.Romaji]);
+                    _logger.Error(ex, "Failed to refresh {Title}", series.Titles[TsundokuLanguage.Romaji]);
                 }
                 vm.ProgressValue++;
             }

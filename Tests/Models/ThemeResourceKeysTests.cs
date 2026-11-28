@@ -6,7 +6,7 @@ namespace Tsundoku.Tests.Models;
 [TestFixture]
 public class ThemeResourceKeysTests
 {
-    private static readonly FieldInfo[] ConstantFields =
+    private static readonly FieldInfo[] _constantFields =
         [.. typeof(ThemeResourceKeys)
             .GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
             .Where(f => f.IsLiteral && !f.IsInitOnly && f.FieldType == typeof(string))];
@@ -14,7 +14,7 @@ public class ThemeResourceKeysTests
     [AvaloniaTest]
     public void PropertyMap_ContainsAllExpectedKeys()
     {
-        string[] expectedKeys = [.. ConstantFields.Select(f => (string)f.GetRawConstantValue()!)];
+        string[] expectedKeys = [.. _constantFields.Select(f => (string)f.GetRawConstantValue()!)];
 
         foreach (string key in expectedKeys)
         {
@@ -31,7 +31,7 @@ public class ThemeResourceKeysTests
     {
         Assert.That(
             ThemeResourceKeys.PropertyMap.Count,
-            Is.EqualTo(ConstantFields.Length),
+            Is.EqualTo(_constantFields.Length),
             "PropertyMap count should match the number of string constants defined in ThemeResourceKeys"
         );
     }
@@ -106,7 +106,7 @@ public class ThemeResourceKeysTests
     [AvaloniaTest]
     public void AllConstants_StartWithTsundokuPrefix()
     {
-        foreach (FieldInfo field in ConstantFields)
+        foreach (FieldInfo field in _constantFields)
         {
             string value = (string)field.GetRawConstantValue()!;
             Assert.That(

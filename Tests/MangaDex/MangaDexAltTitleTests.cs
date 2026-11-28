@@ -6,9 +6,9 @@ namespace Tsundoku.Tests.MangaDex;
 [Parallelizable(ParallelScope.All)]
 public class MangaDexAltTitleTests
 {
-    private static JsonDocument document;
-    private static JsonElement altTitles;
-    private static JsonElement[] altTitlesArray;
+    private static JsonDocument _document;
+    private static JsonElement _altTitles;
+    private static JsonElement[] _altTitlesArray;
 
     private static JsonElement CreateJsonElement(string json) => JsonDocument.Parse(json).RootElement;
 
@@ -16,22 +16,22 @@ public class MangaDexAltTitleTests
     public void OneTimeSetup()
     {
         string json = File.ReadAllText(@"MangaDex\MangaDexTestData\SeriesTestData.json");
-        document = JsonDocument.Parse(json);
-        JsonElement root = document.RootElement;
-        altTitles = root
+        _document = JsonDocument.Parse(json);
+        JsonElement root = _document.RootElement;
+        _altTitles = root
             .GetProperty("data")
             .GetProperty("attributes")
             .GetProperty("altTitles");
-        altTitlesArray = [.. altTitles.EnumerateArray()];
+        _altTitlesArray = [.. _altTitles.EnumerateArray()];
     }
 
     [OneTimeTearDown]
-    public void OneTimeTeardown() => document?.Dispose();
+    public void OneTimeTeardown() => _document?.Dispose();
 
     [Test]
     public void GetAdditionalMangaDexTitleList_FullDocument_ParsesAltTitlesFromAttributes()
     {
-        JsonElement[] results = Clients.MangaDex.GetAdditionalMangaDexTitleList(document.RootElement, "The Bugle Call", "戦奏教室");
+        JsonElement[] results = Clients.MangaDex.GetAdditionalMangaDexTitleList(_document.RootElement, "The Bugle Call", "戦奏教室");
 
         using (Assert.EnterMultipleScope())
         {
@@ -50,7 +50,7 @@ public class MangaDexAltTitleTests
         string country = "fr"; // Corresponds to {"fr": "The Bugle Call"}
         string expectedTitle = "The Bugle Call";
 
-        string? actualTitle = Clients.MangaDex.GetAltTitle(country, altTitlesArray);
+        string? actualTitle = Clients.MangaDex.GetAltTitle(country, _altTitlesArray);
 
         Assert.That(actualTitle, Is.EqualTo(expectedTitle));
     }
@@ -62,7 +62,7 @@ public class MangaDexAltTitleTests
         // The first "ja" entry in the JSON is "戦奏教室"
         string expectedTitle = "戦奏教室";
 
-        string? actualTitle = Clients.MangaDex.GetAltTitle(country, altTitlesArray);
+        string? actualTitle = Clients.MangaDex.GetAltTitle(country, _altTitlesArray);
 
         Assert.That(actualTitle, Is.EqualTo(expectedTitle));
     }
@@ -71,10 +71,10 @@ public class MangaDexAltTitleTests
     [Test]
     public void GetAltTitle_ShouldReturnNull_WhenCountryNotFound()
     {
-        string country = "es-la"; // This language is in availableTranslatedLanguages, but not in altTitles
-                                  // (only "pt-br", "ru", "fr", "ja", "ja-ro" are in altTitles)
+        string country = "es-la"; // This language is in availableTranslatedLanguages, but not in _altTitles
+                                  // (only "pt-br", "ru", "fr", "ja", "ja-ro" are in _altTitles)
 
-        string? actualTitle = Clients.MangaDex.GetAltTitle(country, [.. altTitles.EnumerateArray()]);
+        string? actualTitle = Clients.MangaDex.GetAltTitle(country, [.. _altTitles.EnumerateArray()]);
 
         Assert.That(actualTitle, Is.Null);
     }
@@ -131,7 +131,7 @@ public class MangaDexAltTitleTests
     {
         string country = ""; // Empty string as country code
 
-        string? actualTitle = Clients.MangaDex.GetAltTitle(country, altTitlesArray);
+        string? actualTitle = Clients.MangaDex.GetAltTitle(country, _altTitlesArray);
 
         Assert.That(actualTitle, Is.Null); // An empty country code should not match any valid property name
     }
@@ -141,9 +141,9 @@ public class MangaDexAltTitleTests
     {
         // Arrange
         string json = File.ReadAllText(@"MangaDex\MangaDexTestData\SeriesTestData.json");
-        using JsonDocument document = JsonDocument.Parse(json);
-        JsonElement root = document.RootElement;
-        JsonElement altTitles = root
+        using JsonDocument _document = JsonDocument.Parse(json);
+        JsonElement root = _document.RootElement;
+        JsonElement _altTitles = root
             .GetProperty("data")
             .GetProperty("attributes")
             .GetProperty("altTitles");
@@ -151,7 +151,7 @@ public class MangaDexAltTitleTests
         string country = "ru"; // Corresponds to {"ru": "Зов горна"}
         string expectedTitle = "Зов горна";
 
-        bool result = Clients.MangaDex.TryGetAltTitle(country, [.. altTitles.EnumerateArray()], out string? actualTitle);
+        bool result = Clients.MangaDex.TryGetAltTitle(country, [.. _altTitles.EnumerateArray()], out string? actualTitle);
 
         Assert.That(result, Is.True);
         Assert.That(actualTitle, Is.EqualTo(expectedTitle));
@@ -162,9 +162,9 @@ public class MangaDexAltTitleTests
     {
         // Arrange (using the provided JSON which has two "ja" entries)
         string json = File.ReadAllText(@"MangaDex\MangaDexTestData\SeriesTestData.json");
-        using JsonDocument document = JsonDocument.Parse(json);
-        JsonElement root = document.RootElement;
-        JsonElement altTitles = root
+        using JsonDocument _document = JsonDocument.Parse(json);
+        JsonElement root = _document.RootElement;
+        JsonElement _altTitles = root
             .GetProperty("data")
             .GetProperty("attributes")
             .GetProperty("altTitles");
@@ -173,7 +173,7 @@ public class MangaDexAltTitleTests
         // The first "ja" entry in the JSON is "戦奏教室"
         string expectedTitle = "戦奏教室";
 
-        bool result = Clients.MangaDex.TryGetAltTitle(country, [.. altTitles.EnumerateArray()], out string? actualTitle);
+        bool result = Clients.MangaDex.TryGetAltTitle(country, [.. _altTitles.EnumerateArray()], out string? actualTitle);
 
         Assert.That(result, Is.True);
         Assert.That(actualTitle, Is.EqualTo(expectedTitle));
@@ -185,16 +185,16 @@ public class MangaDexAltTitleTests
     {
         // Arrange
         string json = File.ReadAllText(@"MangaDex\MangaDexTestData\SeriesTestData.json");
-        using JsonDocument document = JsonDocument.Parse(json);
-        JsonElement root = document.RootElement;
-        JsonElement altTitles = root
+        using JsonDocument _document = JsonDocument.Parse(json);
+        JsonElement root = _document.RootElement;
+        JsonElement _altTitles = root
             .GetProperty("data")
             .GetProperty("attributes")
             .GetProperty("altTitles");
 
-        string country = "de"; // Does not exist in the altTitles of the JSON
+        string country = "de"; // Does not exist in the _altTitles of the JSON
 
-        bool result = Clients.MangaDex.TryGetAltTitle(country, [.. altTitles.EnumerateArray()], out string? actualTitle);
+        bool result = Clients.MangaDex.TryGetAltTitle(country, [.. _altTitles.EnumerateArray()], out string? actualTitle);
 
         Assert.That(result, Is.False);
         Assert.That(actualTitle, Is.Null);
@@ -253,7 +253,7 @@ public class MangaDexAltTitleTests
     {
         string country = ""; // Empty string as country code
 
-        bool result = Clients.MangaDex.TryGetAltTitle(country, [.. altTitles.EnumerateArray()], out string? actualTitle);
+        bool result = Clients.MangaDex.TryGetAltTitle(country, [.. _altTitles.EnumerateArray()], out string? actualTitle);
 
         Assert.That(result, Is.False);
         Assert.That(actualTitle, Is.Null);

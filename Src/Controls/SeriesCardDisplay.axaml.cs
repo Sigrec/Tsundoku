@@ -15,7 +15,7 @@ namespace Tsundoku.Controls;
 
 public sealed partial class SeriesCardDisplay : UserControl
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     public static readonly StyledProperty<Series> SeriesProperty =
             AvaloniaProperty.Register<SeriesCardDisplay, Series>(nameof(Series));
@@ -96,19 +96,18 @@ public sealed partial class SeriesCardDisplay : UserControl
 
     private static readonly Animation _fadeInAnimation = new()
     {
-        Duration = TimeSpan.FromMilliseconds(950),
-        Easing = new QuadraticEaseOut(),
+        Duration = TimeSpan.FromMilliseconds(220),
+        Easing = new CubicEaseOut(),
         FillMode = FillMode.Forward,
         Children =
         {
-            new KeyFrame { Cue = new Cue(0.0), Setters = { new Setter(OpacityProperty, 0.0) } },
-            new KeyFrame { Cue = new Cue(0.2), Setters = { new Setter(OpacityProperty, 0.0) } },
+            new KeyFrame { Cue = new Cue(0.0), Setters = { new Setter(OpacityProperty, 0.3) } },
             new KeyFrame { Cue = new Cue(1.0), Setters = { new Setter(OpacityProperty, 1.0) } }
         }
     };
 
     // Scrolling recycles cards in a steady stream, so only cards that change right after a
-    // quiet period (initial load, filter/sort change) get the 950ms fade in.
+    // quiet period (initial load, filter/sort change) get the short fade in.
     private const long FadeQuietMilliseconds = 250;
     private const long FadeBurstMilliseconds = 150;
     private static long _lastCardChangeMilliseconds;
@@ -146,8 +145,8 @@ public sealed partial class SeriesCardDisplay : UserControl
     }
 
     private const double PulsePeakScale = 1.06;
-    private static readonly TimeSpan PulseUpDuration = TimeSpan.FromMilliseconds(230);
-    private static readonly TimeSpan PulseDownDuration = TimeSpan.FromMilliseconds(420);
+    private static readonly TimeSpan _pulseUpDuration = TimeSpan.FromMilliseconds(230);
+    private static readonly TimeSpan _pulseDownDuration = TimeSpan.FromMilliseconds(420);
 
     // Avalonia has no animator for RenderTransform, and Animation only runs on visuals, so the
     // pulse uses transitions on the ScaleX/ScaleY of a per-card ScaleTransform.
@@ -157,14 +156,14 @@ public sealed partial class SeriesCardDisplay : UserControl
     private async Task PlayCompletionPulseAsync()
     {
         int version = ++_pulseVersion;
-        _pulseScale.Transitions = BuildPulseTransitions(PulseUpDuration);
+        _pulseScale.Transitions = BuildPulseTransitions(_pulseUpDuration);
         _pulseScale.ScaleX = PulsePeakScale;
         _pulseScale.ScaleY = PulsePeakScale;
 
-        await Task.Delay(PulseUpDuration);
+        await Task.Delay(_pulseUpDuration);
         if (version != _pulseVersion) return;
 
-        _pulseScale.Transitions = BuildPulseTransitions(PulseDownDuration);
+        _pulseScale.Transitions = BuildPulseTransitions(_pulseDownDuration);
         _pulseScale.ScaleX = 1;
         _pulseScale.ScaleY = 1;
     }
@@ -263,7 +262,7 @@ public sealed partial class SeriesCardDisplay : UserControl
                 }
                 catch (Exception ex)
                 {
-                    LOGGER.Warn(ex, "Completion pulse animation failed on card for {SeriesId}", series.Id);
+                    _logger.Warn(ex, "Completion pulse animation failed on card for {SeriesId}", series.Id);
                 }
             });
     }

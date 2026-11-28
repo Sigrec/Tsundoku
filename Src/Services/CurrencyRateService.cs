@@ -24,13 +24,13 @@ public interface ICurrencyRateService
 
 public sealed class CurrencyRateService : ICurrencyRateService
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     private readonly IHttpClientFactory _httpClientFactory;
 
     // Map from the user-facing symbol (whatever `User.Currency` stores) to the ISO-4217 code
     // used by the rate provider. Keep in lockstep with CurrencyModel.Currency enum.
-    private static readonly FrozenDictionary<string, string> SymbolToIso =
+    private static readonly FrozenDictionary<string, string> _symbolToIso =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["$"]     = "USD",
@@ -72,7 +72,7 @@ public sealed class CurrencyRateService : ICurrencyRateService
 
     // Fallback rates (base = USD, i.e. 1 USD → X of that currency). Snapshot as of late 2025.
     // Used until RefreshAsync succeeds. Values are approximate.
-    private static readonly IReadOnlyDictionary<string, decimal> DefaultUsdRates =
+    private static readonly IReadOnlyDictionary<string, decimal> _defaultUsdRates =
         new Dictionary<string, decimal>(StringComparer.Ordinal)
         {
             ["USD"] = 1m,
@@ -118,19 +118,19 @@ public sealed class CurrencyRateService : ICurrencyRateService
     public CurrencyRateService(IHttpClientFactory httpClientFactory)
     {
         _httpClientFactory = httpClientFactory;
-        _usdRates = new ConcurrentDictionary<string, decimal>(DefaultUsdRates, StringComparer.Ordinal);
+        _usdRates = new ConcurrentDictionary<string, decimal>(_defaultUsdRates, StringComparer.Ordinal);
     }
 
     public bool SupportsSymbol(string symbol) =>
         !string.IsNullOrEmpty(symbol) &&
-        SymbolToIso.TryGetValue(symbol, out string? iso) &&
+        _symbolToIso.TryGetValue(symbol, out string? iso) &&
         _usdRates.ContainsKey(iso);
 
     public decimal? Convert(decimal amount, string fromSymbol, string toSymbol)
     {
         if (string.Equals(fromSymbol, toSymbol, StringComparison.Ordinal)) return amount;
-        if (!SymbolToIso.TryGetValue(fromSymbol, out string? fromIso)) return null;
-        if (!SymbolToIso.TryGetValue(toSymbol, out string? toIso)) return null;
+        if (!_symbolToIso.TryGetValue(fromSymbol, out string? fromIso)) return null;
+        if (!_symbolToIso.TryGetValue(toSymbol, out string? toIso)) return null;
         if (!_usdRates.TryGetValue(fromIso, out decimal fromRate) || fromRate <= 0) return null;
         if (!_usdRates.TryGetValue(toIso, out decimal toRate) || toRate <= 0) return null;
 
@@ -159,7 +159,7 @@ public sealed class CurrencyRateService : ICurrencyRateService
                 !doc.RootElement.TryGetProperty("rates", out JsonElement ratesEl) ||
                 ratesEl.ValueKind != JsonValueKind.Object)
             {
-                LOGGER.Warn("Currency refresh response missing 'rates' or not successful");
+                _logger.Warn("Currency refresh response missing 'rates' or not successful");
                 return false;
             }
 
@@ -174,17 +174,17 @@ public sealed class CurrencyRateService : ICurrencyRateService
             }
 
             LastRefreshedUtc = DateTime.UtcNow;
-            LOGGER.Info("Currency rates refreshed: {Count} rates from open.er-api.com", updated);
+            _logger.Info("Currency rates refreshed: {Count} rates from open.er-api.com", updated);
             return true;
         }
         catch (OperationCanceledException)
         {
-            LOGGER.Info("Currency refresh cancelled");
+            _logger.Info("Currency refresh cancelled");
             return false;
         }
         catch (Exception ex)
         {
-            LOGGER.Warn(ex, "Currency refresh failed — falling back to prior rates");
+            _logger.Warn(ex, "Currency refresh failed — falling back to prior rates");
             return false;
         }
     }

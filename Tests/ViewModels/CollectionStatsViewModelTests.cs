@@ -7,14 +7,14 @@ namespace Tsundoku.Tests.ViewModels;
 [Parallelizable(ParallelScope.All)]
 public class CollectionStatsViewModelTests
 {
-    private static readonly MethodInfo CalculatePercentageMethod =
+    private static readonly MethodInfo _calculatePercentageMethod =
         typeof(CollectionStatsViewModel).GetMethod(
             "CalculatePercentage",
             BindingFlags.NonPublic | BindingFlags.Static)!;
 
     private static decimal InvokeCalculatePercentage(double? count, decimal total)
     {
-        object? result = CalculatePercentageMethod.Invoke(null, [count, total]);
+        object? result = _calculatePercentageMethod.Invoke(null, [count, total]);
         return (decimal)result!;
     }
 
@@ -101,7 +101,7 @@ public class CollectionStatsViewModelTests
     [Test]
     public void CalculatePercentage_MethodExists()
     {
-        Assert.That(CalculatePercentageMethod, Is.Not.Null,
+        Assert.That(_calculatePercentageMethod, Is.Not.Null,
             "CalculatePercentage static method should exist on CollectionStatsViewModel");
     }
 }

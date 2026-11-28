@@ -7,7 +7,7 @@ namespace Tsundoku.Tests.Helpers;
 [Parallelizable(ParallelScope.All)]
 public class ChangeSetSnapshotExtensionsTests
 {
-    private static readonly TimeSpan DueTime = TimeSpan.FromMilliseconds(100);
+    private static readonly TimeSpan _dueTime = TimeSpan.FromMilliseconds(100);
 
     [Test]
     public void Burst_EmitsOneSnapshotWithFinalItems()
@@ -15,7 +15,7 @@ public class ChangeSetSnapshotExtensionsTests
         HistoricalScheduler scheduler = new();
         using SourceCache<(int Id, string Value), int> cache = new(x => x.Id);
         List<IReadOnlyList<(int Id, string Value)>> snapshots = [];
-        using IDisposable subscription = cache.Connect().ThrottledSnapshot(DueTime, scheduler).Subscribe(snapshots.Add);
+        using IDisposable subscription = cache.Connect().ThrottledSnapshot(_dueTime, scheduler).Subscribe(snapshots.Add);
 
         for (int i = 0; i < 50; i++)
         {
@@ -27,7 +27,7 @@ public class ChangeSetSnapshotExtensionsTests
 
         Assert.That(snapshots, Is.Empty);
 
-        scheduler.AdvanceBy(DueTime);
+        scheduler.AdvanceBy(_dueTime);
 
         using (Assert.EnterMultipleScope())
         {
@@ -44,12 +44,12 @@ public class ChangeSetSnapshotExtensionsTests
         HistoricalScheduler scheduler = new();
         using SourceCache<(int Id, string Value), int> cache = new(x => x.Id);
         List<IReadOnlyList<(int Id, string Value)>> snapshots = [];
-        using IDisposable subscription = cache.Connect().ThrottledSnapshot(DueTime, scheduler).Subscribe(snapshots.Add);
+        using IDisposable subscription = cache.Connect().ThrottledSnapshot(_dueTime, scheduler).Subscribe(snapshots.Add);
 
         cache.AddOrUpdate((1, "a"));
-        scheduler.AdvanceBy(DueTime * 2);
+        scheduler.AdvanceBy(_dueTime * 2);
         cache.AddOrUpdate((2, "a"));
-        scheduler.AdvanceBy(DueTime * 2);
+        scheduler.AdvanceBy(_dueTime * 2);
 
         using (Assert.EnterMultipleScope())
         {
@@ -65,10 +65,10 @@ public class ChangeSetSnapshotExtensionsTests
         HistoricalScheduler scheduler = new();
         using SourceCache<(int Id, string Value), int> cache = new(x => x.Id);
         List<IReadOnlyList<(int Id, string Value)>> snapshots = [];
-        using IDisposable subscription = cache.Connect().ThrottledSnapshot(DueTime, scheduler).Subscribe(snapshots.Add);
+        using IDisposable subscription = cache.Connect().ThrottledSnapshot(_dueTime, scheduler).Subscribe(snapshots.Add);
 
         cache.AddOrUpdate((1, "a"));
-        scheduler.AdvanceBy(DueTime);
+        scheduler.AdvanceBy(_dueTime);
         cache.AddOrUpdate((2, "a"));
 
         Assert.That(snapshots[0], Has.Count.EqualTo(1));
@@ -81,9 +81,9 @@ public class ChangeSetSnapshotExtensionsTests
         using SourceCache<(int Id, string Value), int> cache = new(x => x.Id);
         cache.AddOrUpdate([(1, "a"), (2, "b")]);
         List<IReadOnlyList<(int Id, string Value)>> snapshots = [];
-        using IDisposable subscription = cache.Connect().ThrottledSnapshot(DueTime, scheduler).Subscribe(snapshots.Add);
+        using IDisposable subscription = cache.Connect().ThrottledSnapshot(_dueTime, scheduler).Subscribe(snapshots.Add);
 
-        scheduler.AdvanceBy(DueTime);
+        scheduler.AdvanceBy(_dueTime);
 
         Assert.That(snapshots.Single(), Has.Count.EqualTo(2));
     }

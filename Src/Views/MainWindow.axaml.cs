@@ -23,7 +23,7 @@ namespace Tsundoku.Views;
 
 public sealed partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private readonly IUserService _userService;
     private readonly IApiHealthCheckService _apiHealthCheckService;
     private readonly IPopupDialogService _popupDialogService;
@@ -33,7 +33,7 @@ public sealed partial class MainWindow : ReactiveWindow<MainWindowViewModel>
     private readonly Lazy<PriceAnalysisWindow> _priceAnalysisWindow;
     private readonly Lazy<CollectionStatsWindow> _collectionStatsWindow;
     private readonly Lazy<UserNotesWindow> _userNotesWindow;
-    private WindowState previousWindowState;
+    private WindowState _previousWindowState;
     private CancellationTokenSource? _notificationCts;
     private bool _isShuttingDown;
     private bool _aniListDown;
@@ -100,7 +100,7 @@ public sealed partial class MainWindow : ReactiveWindow<MainWindowViewModel>
                 .SelectMany(status => Observable.FromAsync(ct => HandleApiStatusChangeAsync(status, ct)))
                 .Subscribe(
                     onNext: static _ => { },
-                    onError: ex => LOGGER.Error(ex, "API status handler faulted"))
+                    onError: ex => _logger.Error(ex, "API status handler faulted"))
                 .DisposeWith(disposables);
 
             _apiHealthCheckService.IsAniListAvailable
@@ -129,18 +129,18 @@ KeyDown += async (s, e) =>
             {
                 if (WindowState != WindowState.FullScreen)
                 {
-                    previousWindowState = WindowState;
+                    _previousWindowState = WindowState;
                     WindowState = WindowState.FullScreen;
                     await ToggleNotificationPopup("To Exit Fullscreen Press F11");
                 }
                 else if (WindowState == WindowState.FullScreen)
                 {
-                    WindowState = previousWindowState;
+                    WindowState = _previousWindowState;
                 }
             }
             else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.P) // Take Screenshot
             {
-                LOGGER.Info("Saving Screenshot of Collection for \"{ThemeName} Theme\"", ViewModel.CurrentTheme.ThemeName);
+                _logger.Info("Saving Screenshot of Collection for \"{ThemeName} Theme\"", ViewModel.CurrentTheme.ThemeName);
                 await ScreenCaptureWindows();
             }
             else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.S) // Save User Data
@@ -253,12 +253,12 @@ KeyDown += async (s, e) =>
             rtb.Render(this);
             rtb.Save(finalScreenshotPath, PngBitmapEncoderOptions.Default);
 
-            LOGGER.Info("Screenshot saved to: {Path}", finalScreenshotPath);
+            _logger.Info("Screenshot saved to: {Path}", finalScreenshotPath);
             await ToggleNotificationPopup($"Saved Screenshot for \"{baseFileNameWithoutExtension}\"");
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to capture or save screenshot to {Path}", finalScreenshotPath);
+            _logger.Error(ex, "Failed to capture or save screenshot to {Path}", finalScreenshotPath);
             await ToggleNotificationPopup($"Unable to Save Screenshot for \"{baseFileNameWithoutExtension}\"");
         }
     }
@@ -317,7 +317,7 @@ KeyDown += async (s, e) =>
                 }
                 catch (Exception ex)
                 {
-                    LOGGER.Error(ex, "Failed to refresh {Title} during bulk refresh", series.Titles[TsundokuLanguage.Romaji]);
+                    _logger.Error(ex, "Failed to refresh {Title} during bulk refresh", series.Titles[TsundokuLanguage.Romaji]);
                 }
                 vm.ProgressValue++;
             }
@@ -463,7 +463,7 @@ KeyDown += async (s, e) =>
         if (LanguageSelector.SelectedItem is TsundokuLanguage selectedItem)
         {
             ViewModel!.UpdateUserLanguage(selectedItem);
-            LOGGER.Info("Changed Language to {Lang}", selectedItem);
+            _logger.Info("Changed Language to {Lang}", selectedItem);
         }
     }
 
@@ -482,7 +482,7 @@ KeyDown += async (s, e) =>
     {
         if (SortSelector.SelectedItem is string selectedItem)
         {
-            LOGGER.Debug("Changing Sort to {sort}", selectedItem);
+            _logger.Debug("Changing Sort to {sort}", selectedItem);
             ViewModel!.SelectedSort = selectedItem.GetEnumValueFromMemberValue(TsundokuSort.TitleAZ);
         }
     }
@@ -504,7 +504,7 @@ KeyDown += async (s, e) =>
     {
         if (ThemeListItems.SelectedItem is TsundokuTheme selectedTheme)
         {
-            LOGGER.Debug("Changing Theme to {theme}", selectedTheme.ThemeName);
+            _logger.Debug("Changing Theme to {theme}", selectedTheme.ThemeName);
             _userService.SetCurrentTheme(selectedTheme);
         }
     }
@@ -517,7 +517,7 @@ KeyDown += async (s, e) =>
         if (CollectionFilterSelector.SelectedItem is string selectedItem)
         {
             TsundokuFilter filter = selectedItem.GetEnumValueFromMemberValue(TsundokuFilter.None);
-            LOGGER.Debug("Changing Filter to {filter}", filter);
+            _logger.Debug("Changing Filter to {filter}", filter);
             ViewModel!.SelectedFilter = filter;
             ClearFilterButton.IsVisible = filter != TsundokuFilter.None;
         }
@@ -529,14 +529,14 @@ KeyDown += async (s, e) =>
         ViewModel!.SelectedFilter = TsundokuFilter.None;
         ViewModel.SelectedFilterIndex = -1;
         ClearFilterButton.IsVisible = false;
-        LOGGER.Debug("Cleared Filter");
+        _logger.Debug("Cleared Filter");
     }
 
     private void PublisherFilterChanged(object sender, SelectionChangedEventArgs e)
     {
         if (PublisherFilterSelector.SelectedItem is string selectedPublisher)
         {
-            LOGGER.Debug("Changing Publisher Filter to {publisher}", selectedPublisher);
+            _logger.Debug("Changing Publisher Filter to {publisher}", selectedPublisher);
             ViewModel!.SelectedPublisher = selectedPublisher;
         }
         else
@@ -549,7 +549,7 @@ KeyDown += async (s, e) =>
     {
         PublisherFilterSelector.SelectedItem = null;
         ViewModel!.SelectedPublisher = string.Empty;
-        LOGGER.Debug("Cleared Publisher Filter");
+        _logger.Debug("Cleared Publisher Filter");
     }
 
     /// <summary>
@@ -576,7 +576,7 @@ KeyDown += async (s, e) =>
         }
         else
         {
-            LOGGER.Warn("User selected multiple files for user icon.");
+            _logger.Warn("User selected multiple files for user icon.");
         }
     }
 
@@ -610,7 +610,7 @@ KeyDown += async (s, e) =>
         if (sender is Button { DataContext: Series curSeries } && curSeries.CurVolumeCount < curSeries.MaxVolumeCount)
         {
             curSeries.CurVolumeCount += 1;
-            LOGGER.Info("Added 1 Volume to {title}", curSeries.Titles[TsundokuLanguage.Romaji]);
+            _logger.Info("Added 1 Volume to {title}", curSeries.Titles[TsundokuLanguage.Romaji]);
         }
     }
 
@@ -622,7 +622,7 @@ KeyDown += async (s, e) =>
         if (sender is Button { DataContext: Series curSeries } && curSeries.CurVolumeCount >= 1)
         {
             curSeries.CurVolumeCount -= 1;
-            LOGGER.Info("Removed 1 Volume from {title}", curSeries.Titles[TsundokuLanguage.Romaji]);
+            _logger.Info("Removed 1 Volume from {title}", curSeries.Titles[TsundokuLanguage.Romaji]);
         }
     }
 
@@ -731,7 +731,7 @@ KeyDown += async (s, e) =>
         }
         catch (Exception ex)
         {
-            LOGGER.Warn(ex, "Failed to save shelf");
+            _logger.Warn(ex, "Failed to save shelf");
             await _popupDialogService.ShowAsync("Invalid Name", "fa7-solid fa7-triangle-exclamation", ex.Message, this);
         }
     }
@@ -754,7 +754,7 @@ KeyDown += async (s, e) =>
         }
         catch (Exception ex)
         {
-            LOGGER.Warn(ex, "Failed to rename shelf");
+            _logger.Warn(ex, "Failed to rename shelf");
             await _popupDialogService.ShowAsync("Invalid Name", "fa7-solid fa7-triangle-exclamation", ex.Message, this);
         }
     }

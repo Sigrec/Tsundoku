@@ -9,7 +9,7 @@ namespace Tsundoku.ViewModels;
 
 public sealed partial class RandomPickerViewModel : ViewModelBase, IDisposable
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private readonly ISharedSeriesCollectionProvider _sharedSeriesProvider;
     private static readonly Random _rng = Random.Shared;
     private Guid _lastPickedId = Guid.Empty;
@@ -41,7 +41,7 @@ public sealed partial class RandomPickerViewModel : ViewModelBase, IDisposable
             EmptyStateMessage = pool.Count == 0
                 ? "Your current view has no series — try clearing the filter or shelf."
                 : "Every series in the current view is complete. Nothing to add.";
-            LOGGER.Info("Random picker rolled with no eligible series (view size {ViewSize})", pool.Count);
+            _logger.Info("Random picker rolled with no eligible series (view size {ViewSize})", pool.Count);
             return;
         }
 
@@ -72,7 +72,7 @@ public sealed partial class RandomPickerViewModel : ViewModelBase, IDisposable
         HasPick = true;
         EmptyStateMessage = string.Empty;
         PopulateTitles(next);
-        LOGGER.Info("Random picker rolled '{Title}' (Vol {Vol} of {Max})", MainTitle, NextVolumeToBuy, next.MaxVolumeCount);
+        _logger.Info("Random picker rolled '{Title}' (Vol {Vol} of {Max})", MainTitle, NextVolumeToBuy, next.MaxVolumeCount);
     }
 
     private void PopulateTitles(Series series)

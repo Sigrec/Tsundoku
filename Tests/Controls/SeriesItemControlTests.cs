@@ -13,9 +13,8 @@ namespace Tsundoku.Tests.Controls;
 [TestFixture]
 public class SeriesItemControlTests
 {
-    private static Series CreateSeries(bool favorite = false, uint cur = 4, uint max = 10)
-    {
-        Series series = new(
+    private static Series CreateSeries(bool favorite = false, uint cur = 4, uint max = 10) =>
+        new(
             Titles: new() { [TsundokuLanguage.Romaji] = "Test Series" },
             Staff: new() { [TsundokuLanguage.Romaji] = "Test Author" },
             Description: "A description.",
@@ -30,10 +29,10 @@ public class SeriesItemControlTests
             VolumesRead: 0,
             Value: 0,
             Demographic: SeriesDemographic.Shounen,
-            CoverBitMap: null);
-        series.IsFavorite = favorite;
-        return series;
-    }
+            CoverBitMap: null)
+        {
+            IsFavorite = favorite,
+        };
 
     private static T Show<T>(T control, Series series) where T : SeriesItemControl
     {

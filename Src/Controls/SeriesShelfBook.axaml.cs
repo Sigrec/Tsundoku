@@ -1,4 +1,3 @@
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Tsundoku.Models;
 
@@ -36,10 +35,7 @@ public sealed partial class SeriesShelfBook : SeriesItemControl
     static SeriesShelfBook() =>
         CustomShelfProperty.Changed.AddClassHandler<SeriesShelfBook>((book, e) => book.CanRemove = e.NewValue is not null);
 
-    public SeriesShelfBook()
-    {
-        InitializeComponent();
-    }
+    public SeriesShelfBook() => InitializeComponent();
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {

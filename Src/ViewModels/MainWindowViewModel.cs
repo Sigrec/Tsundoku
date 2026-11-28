@@ -17,7 +17,7 @@ namespace Tsundoku.ViewModels;
 
 public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     // --- Injected Dependencies (Readonly Fields) ---
     private readonly ISharedSeriesCollectionProvider _sharedSeriesProvider;
@@ -25,7 +25,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly MangaDex _mangaDex;
     private readonly AniList _aniList;
     private readonly IUserBackupService _userBackupService;
-    private bool disposedValue;
+    private bool _disposedValue;
 
     // --- Reactive Properties (Public) ---
     [Reactive] public partial string AdvancedSearchQuery { get; set; } = string.Empty;
@@ -73,7 +73,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         this.WhenAnyValue(x => x.SelectedFilter)
             .DistinctUntilChanged()
             .ObserveOn(TsundokuSchedulers.MainThread)
-            .Do(filter => LOGGER.Info("Applying filter: {Filter}", filter))
+            .Do(filter => _logger.Info("Applying filter: {Filter}", filter))
             .Subscribe(filter =>
             {
                 // First action: update the local index
@@ -138,11 +138,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
                 if (shelf is not null)
                 {
-                    LOGGER.Info("Shelf \"{ShelfName}\" applied: {Query}", shelf.Name, shelf.Query);
+                    _logger.Info("Shelf \"{ShelfName}\" applied: {Query}", shelf.Name, shelf.Query);
                 }
                 else
                 {
-                    LOGGER.Info("Shelf cleared");
+                    _logger.Info("Shelf cleared");
                 }
             })
             .DisposeWith(_disposables);
@@ -211,7 +211,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         string query = FilterBuilder.SynthesizedQuery;
         if (string.IsNullOrWhiteSpace(query))
         {
-            LOGGER.Warn("Cannot save an empty filter as a shelf");
+            _logger.Warn("Cannot save an empty filter as a shelf");
             return;
         }
 
@@ -266,7 +266,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     public async Task RefreshSeries(Series originalSeries)
     {
-        LOGGER.Info("Refreshing {series} ({id})", originalSeries.Titles[TsundokuLanguage.Romaji] + (originalSeries.DuplicateIndex == 0 ? string.Empty : $" ({originalSeries.DuplicateIndex})"), originalSeries.Id);
+        _logger.Info("Refreshing {series} ({id})", originalSeries.Titles[TsundokuLanguage.Romaji] + (originalSeries.DuplicateIndex == 0 ? string.Empty : $" ({originalSeries.DuplicateIndex})"), originalSeries.Id);
 
         Series? refreshedSeries = await Series.CreateNewSeriesCardAsync(
             _bitmapHelper,
@@ -293,7 +293,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     public void SaveOnClose()
     {
-        LOGGER.Info("Closing Tsundoku");
+        _logger.Info("Closing Tsundoku");
         if (!isReloading)
         {
             _userService.SaveUserData();
@@ -309,14 +309,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     private void Dispose(bool disposing)
     {
-        if (!disposedValue)
+        if (!_disposedValue)
         {
             if (disposing)
             {
                 _disposables.Dispose();
                 FilterBuilder.Dispose();
             }
-            disposedValue = true;
+            _disposedValue = true;
         }
     }
     

@@ -6,7 +6,7 @@ namespace Tsundoku.Helpers;
 
 public static partial class LibibParser
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     [GeneratedRegex(@"\s+,?(?:Omnibus|(?:Complete\s+)?Box\s+Set|Volume|Season|Special\s+Edition|(?:Deluxe|Special)\s+Complete|Vol|\d{1,3}:|\d{1,3}.*Anniversary|\([^()]*\)).*$|,[^,]*$", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
     private static partial Regex TitleCleanRegex();
@@ -22,10 +22,10 @@ public static partial class LibibParser
 
     public static async Task<Dictionary<(string Title, SeriesFormat Format, string Publisher), uint>?> ExtractUniqueTitles(string[]? csvFilePaths = null)
     {
-        LOGGER.Info("Attempting to parse Libib csv files...");
+        _logger.Info("Attempting to parse Libib csv files...");
         if (csvFilePaths is null)
         {
-            LOGGER.Warn("User tried to import non existent file paths");
+            _logger.Warn("User tried to import non existent file paths");
             return null;
         }
 
@@ -40,7 +40,7 @@ public static partial class LibibParser
                 if (csv.Headers.Count == 0)
                 {
                     // If the file is empty (no rows at all), skip to the next file
-                    LOGGER.Warn("User imported csv file {File} is empty", path);
+                    _logger.Warn("User imported csv file {File} is empty", path);
                     continue;
                 }
 
@@ -144,7 +144,7 @@ public static partial class LibibParser
 
         if (result.Count == 0)
         {
-            LOGGER.Warn("User tried to import libib data from file(s) [{Files}] but none was returned from parse", string.Join(',', csvFilePaths));
+            _logger.Warn("User tried to import libib data from file(s) [{Files}] but none was returned from parse", string.Join(',', csvFilePaths));
             return null;
         }
 

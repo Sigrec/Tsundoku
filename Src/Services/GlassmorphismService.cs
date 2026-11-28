@@ -10,7 +10,7 @@ namespace Tsundoku.Services;
 /// </summary>
 public static class GlassmorphismService
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private static bool _isEnabled;
 
     /// <summary>Alpha value for menu backgrounds when glass is enabled.</summary>
@@ -23,7 +23,7 @@ public static class GlassmorphismService
     private const byte CollectionGlassAlpha = 0x33; // ~20% opaque
 
     /// <summary>Resource keys and their glass alpha values.</summary>
-    private static readonly Dictionary<string, byte> GlassBackgroundKeys = new()
+    private static readonly Dictionary<string, byte> _glassBackgroundKeys = new()
     {
         { "TsundokuMenuBGColor", MenuGlassAlpha },
         { "TsundokuCollectionBGColor", CollectionGlassAlpha },
@@ -41,13 +41,13 @@ public static class GlassmorphismService
     /// Call this after a theme change and before re-applying glass alpha.
     /// </summary>
     /// <summary>Resource keys to track original colors for.</summary>
-    private static readonly string[] AllTrackedColorKeys = [.. GlassBackgroundKeys.Keys];
+    private static readonly string[] _allTrackedColorKeys = [.. _glassBackgroundKeys.Keys];
 
     public static void UpdateOriginalColors()
     {
         if (Application.Current?.Resources is not ResourceDictionary resources) return;
 
-        foreach (string key in AllTrackedColorKeys)
+        foreach (string key in _allTrackedColorKeys)
         {
             if (resources.TryGetResource(key, null, out object? value) && value is SolidColorBrush brush)
             {
@@ -70,7 +70,7 @@ public static class GlassmorphismService
 
         if (enabled)
         {
-            foreach ((string key, byte alpha) in GlassBackgroundKeys)
+            foreach ((string key, byte alpha) in _glassBackgroundKeys)
             {
                 if (_originalColors.TryGetValue(key, out Color original))
                 {
@@ -85,7 +85,7 @@ public static class GlassmorphismService
         }
         else
         {
-            foreach (string key in GlassBackgroundKeys.Keys)
+            foreach (string key in _glassBackgroundKeys.Keys)
             {
                 if (_originalColors.TryGetValue(key, out Color original))
                 {
@@ -103,13 +103,13 @@ public static class GlassmorphismService
             }
         }
 
-        LOGGER.Info("Glassmorphism {State}", enabled ? "enabled" : "disabled");
+        _logger.Info("Glassmorphism {State}", enabled ? "enabled" : "disabled");
     }
 
-    private static readonly IReadOnlyList<WindowTransparencyLevel> GlassLevels =
+    private static readonly IReadOnlyList<WindowTransparencyLevel> _glassLevels =
         [WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur];
 
-    private static readonly IReadOnlyList<WindowTransparencyLevel> NoGlassLevels =
+    private static readonly IReadOnlyList<WindowTransparencyLevel> _noGlassLevels =
         [WindowTransparencyLevel.None];
 
     /// <summary>
@@ -120,12 +120,12 @@ public static class GlassmorphismService
     {
         if (enabled)
         {
-            window.TransparencyLevelHint = GlassLevels;
+            window.TransparencyLevelHint = _glassLevels;
             window.Background = Brushes.Transparent;
         }
         else
         {
-            window.TransparencyLevelHint = NoGlassLevels;
+            window.TransparencyLevelHint = _noGlassLevels;
             window.Background = null;
         }
 

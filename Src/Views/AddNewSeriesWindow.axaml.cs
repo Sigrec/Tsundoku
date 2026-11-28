@@ -20,7 +20,7 @@ namespace Tsundoku.Views;
 
 public sealed partial class AddNewSeriesWindow : ReactiveWindow<AddNewSeriesViewModel>, IManagedWindow
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     public bool IsOpen { get; set; }
     private readonly IPopupDialogService _popupDialogService;
     private CancellationTokenSource? _buttonSpinnerCancellation;
@@ -231,7 +231,7 @@ public sealed partial class AddNewSeriesWindow : ReactiveWindow<AddNewSeriesView
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to add series");
+            _logger.Error(ex, "Failed to add series");
             await ShowErrorDialog();
         }
         finally
@@ -266,7 +266,7 @@ public sealed partial class AddNewSeriesWindow : ReactiveWindow<AddNewSeriesView
             if (!string.IsNullOrWhiteSpace(enteredTitle))
             {
                 addedSeries.Titles[lang] = enteredTitle.Trim();
-                LOGGER.Info("Manually added {Lang} title \"{Title}\" for {Series}", lang, enteredTitle.Trim(), romajiTitle);
+                _logger.Info("Manually added {Lang} title \"{Title}\" for {Series}", lang, enteredTitle.Trim(), romajiTitle);
             }
         }
     }

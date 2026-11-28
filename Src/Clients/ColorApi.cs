@@ -8,7 +8,7 @@ namespace Tsundoku.Clients;
 /// </summary>
 public sealed class ColorApi
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private readonly HttpClient _httpClient;
     private const string BaseUrl = "https://www.thecolorapi.com";
 
@@ -32,14 +32,14 @@ public sealed class ColorApi
         string cleanHex = seedHex.TrimStart('#');
         string url = $"{BaseUrl}/scheme?hex={cleanHex}&mode={modeParam}&count={count}&format=json";
 
-        LOGGER.Debug("Requesting color scheme: {Url}", url);
+        _logger.Debug("Requesting color scheme: {Url}", url);
 
         try
         {
             using HttpResponseMessage response = await _httpClient.GetAsync(url, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
-                LOGGER.Warn("Color API returned {StatusCode} for seed {Hex}", response.StatusCode, cleanHex);
+                _logger.Warn("Color API returned {StatusCode} for seed {Hex}", response.StatusCode, cleanHex);
                 return [];
             }
 
@@ -49,7 +49,7 @@ public sealed class ColorApi
             if (!json.RootElement.TryGetProperty("colors", out JsonElement colorsElement) ||
                 colorsElement.ValueKind != JsonValueKind.Array)
             {
-                LOGGER.Warn("Color API response missing 'colors' array");
+                _logger.Warn("Color API response missing 'colors' array");
                 return [];
             }
 
@@ -63,17 +63,17 @@ public sealed class ColorApi
                 colors.Add(new GeneratedColor(hex, name, parsedColor));
             }
 
-            LOGGER.Info("Generated {Count} colors from seed #{Hex} using {Mode} mode", colors.Count, cleanHex, modeParam);
+            _logger.Info("Generated {Count} colors from seed #{Hex} using {Mode} mode", colors.Count, cleanHex, modeParam);
             return [.. colors];
         }
         catch (TaskCanceledException)
         {
-            LOGGER.Debug("Color scheme request cancelled");
+            _logger.Debug("Color scheme request cancelled");
             return [];
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to generate color scheme from seed #{Hex}", cleanHex);
+            _logger.Error(ex, "Failed to generate color scheme from seed #{Hex}", cleanHex);
             return [];
         }
     }

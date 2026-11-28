@@ -446,7 +446,7 @@
                                     Cursor="Hand"
                                     VerticalContentAlignment="Center"
                                     ItemContainerTheme="{StaticResource MenuComboBoxItem}"
-                                    Theme="{StaticResource MenuComboBox}"/>
+                                    Theme="{StaticResource MenuFilterComboBox}"/>
 
 <ComboBox Name="CollectionFilterSelector"
                                     Tag="Filter"
@@ -458,7 +458,7 @@
                                     Cursor="Hand"
                                     VerticalContentAlignment="Center"
                                     ItemContainerTheme="{StaticResource MenuComboBoxItem}"
-                                    Theme="{StaticResource MenuComboBox}"/>
+                                    Theme="{StaticResource MenuFilterComboBox}"/>
                             <Button Name="ClearFilterButton"
                                     Theme="{StaticResource MenuButton}"
                                     i:Attached.Icon="fa7-solid fa7-xmark"
@@ -479,7 +479,7 @@
                                     Cursor="Hand"
                                     VerticalContentAlignment="Center"
                                     ItemContainerTheme="{StaticResource MenuComboBoxItem}"
-                                    Theme="{StaticResource MenuComboBox}"/>
+                                    Theme="{StaticResource MenuFilterComboBox}"/>
                             <Button Name="ClearPublisherFilter"
                                     Theme="{StaticResource MenuButton}"
                                     i:Attached.Icon="fa7-solid fa7-xmark"
@@ -489,77 +489,76 @@
                                     Click="ClearPublisherFilterClicked"
                                     ToolTip.Tip="Clear Publisher"
                                     IsVisible="{CompiledBinding SelectedPublisher, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                        </StackPanel>
-                        <Rectangle Grid.Column="1" Width="2" Height="22" Fill="{DynamicResource TsundokuDividerColor}" Opacity="0.6" Margin="12,0" VerticalAlignment="Center" IsVisible="{CompiledBinding !!Shelves.Count}"/>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{CompiledBinding !!Shelves.Count}">
-                            <ComboBox Name="ShelfSelector"
-                                    Tag="Smart Shelf"
-                                    ItemsSource="{CompiledBinding Shelves}"
-                                    SelectedItem="{CompiledBinding SelectedShelf, Mode=TwoWay}"
-                                    PlaceholderText="None"
-                                    Height="34"
-                                    MaxWidth="320"
-                                    Cursor="Hand"
-                                    VerticalContentAlignment="Center"
-                                    ToolTip.Tip="{CompiledBinding SelectedShelf.Query}"
-                                    ItemContainerTheme="{StaticResource MenuComboBoxItem}"
-                                    Theme="{StaticResource MenuComboBox}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="m:SavedShelf">
-                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" Background="Transparent" ToolTip.Tip="{CompiledBinding Query}" ToolTip.Placement="Right">
-                                            <i:Icon Value="{CompiledBinding IconKey}" FontSize="11" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="1" Text="{CompiledBinding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                            <Button Grid.Column="2"
-                                                    Classes="shelf-action"
-                                                    Tag="{CompiledBinding}"
-                                                    Click="RenameShelf"
-                                                    ToolTip.Tip="Rename smart shelf"
-                                                    IsVisible="{Binding $parent[ComboBoxItem], Converter={x:Static ObjectConverters.IsNotNull}}"
-                                                    Margin="12,0,0,0">
-                                                <i:Icon Value="fa7-solid fa7-pen" FontSize="10"/>
-                                            </Button>
-                                            <Button Grid.Column="3"
-                                                    Classes="shelf-action"
-                                                    Tag="{CompiledBinding}"
-                                                    Click="DeleteShelf"
-                                                    ToolTip.Tip="Delete smart shelf"
-                                                    IsVisible="{Binding $parent[ComboBoxItem], Converter={x:Static ObjectConverters.IsNotNull}}"
-                                                    Margin="4,0,0,0">
-                                                <i:Icon Value="fa7-solid fa7-xmark" FontSize="11"/>
-                                            </Button>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                                <ComboBox.Styles>
-                                    <Style Selector="Button.shelf-action">
-                                        <Setter Property="Width" Value="20"/>
-                                        <Setter Property="Height" Value="20"/>
-                                        <Setter Property="Padding" Value="0"/>
-                                        <Setter Property="CornerRadius" Value="10"/>
-                                        <Setter Property="Background" Value="Transparent"/>
-                                        <Setter Property="BorderThickness" Value="0"/>
-                                        <Setter Property="Cursor" Value="Hand"/>
-                                        <Setter Property="VerticalAlignment" Value="Center"/>
-                                        <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
-                                        <Setter Property="Opacity" Value="0.6"/>
-                                    </Style>
-                                    <Style Selector="Button.shelf-action:pointerover">
-                                        <Setter Property="Opacity" Value="1"/>
-                                    </Style>
-                                    <Style Selector="Button.shelf-action:pointerover /template/ ContentPresenter">
-                                        <Setter Property="Background" Value="{DynamicResource TsundokuMenuButtonBorderColor}"/>
-                                    </Style>
-                                </ComboBox.Styles>
-                            </ComboBox>
-                            <Button Name="ClearShelfButton"
-                                    Theme="{StaticResource MenuButton}"
-                                    i:Attached.Icon="fa7-solid fa7-xmark"
-                                    Width="24" Height="24" FontSize="11"
-                                    VerticalAlignment="Center"
-                                    Cursor="Hand"
-                                    Click="ClearShelfClicked"
-                                    ToolTip.Tip="Clear smart shelf"
-                                    IsVisible="{CompiledBinding SelectedShelf, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{CompiledBinding !!Shelves.Count}">
+                                <ComboBox Name="ShelfSelector"
+                                        Tag="Smart Shelf"
+                                        ItemsSource="{CompiledBinding Shelves}"
+                                        SelectedItem="{CompiledBinding SelectedShelf, Mode=TwoWay}"
+                                        PlaceholderText="None"
+                                        Height="34"
+                                        MaxWidth="320"
+                                        Cursor="Hand"
+                                        VerticalContentAlignment="Center"
+                                        ToolTip.Tip="{CompiledBinding SelectedShelf.Query}"
+                                        ItemContainerTheme="{StaticResource MenuComboBoxItem}"
+                                        Theme="{StaticResource MenuFilterComboBox}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="m:SavedShelf">
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" Background="Transparent" ToolTip.Tip="{CompiledBinding Query}" ToolTip.Placement="Right">
+                                                <i:Icon Value="{CompiledBinding IconKey}" FontSize="11" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1" Text="{CompiledBinding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                <Button Grid.Column="2"
+                                                        Classes="shelf-action"
+                                                        Tag="{CompiledBinding}"
+                                                        Click="RenameShelf"
+                                                        ToolTip.Tip="Rename smart shelf"
+                                                        IsVisible="{Binding $parent[ComboBoxItem], Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                        Margin="12,0,0,0">
+                                                    <i:Icon Value="fa7-solid fa7-pen" FontSize="10"/>
+                                                </Button>
+                                                <Button Grid.Column="3"
+                                                        Classes="shelf-action"
+                                                        Tag="{CompiledBinding}"
+                                                        Click="DeleteShelf"
+                                                        ToolTip.Tip="Delete smart shelf"
+                                                        IsVisible="{Binding $parent[ComboBoxItem], Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                        Margin="4,0,0,0">
+                                                    <i:Icon Value="fa7-solid fa7-xmark" FontSize="11"/>
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                    <ComboBox.Styles>
+                                        <Style Selector="Button.shelf-action">
+                                            <Setter Property="Width" Value="20"/>
+                                            <Setter Property="Height" Value="20"/>
+                                            <Setter Property="Padding" Value="0"/>
+                                            <Setter Property="CornerRadius" Value="10"/>
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Setter Property="BorderThickness" Value="0"/>
+                                            <Setter Property="Cursor" Value="Hand"/>
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                                            <Setter Property="Opacity" Value="0.6"/>
+                                        </Style>
+                                        <Style Selector="Button.shelf-action:pointerover">
+                                            <Setter Property="Opacity" Value="1"/>
+                                        </Style>
+                                        <Style Selector="Button.shelf-action:pointerover /template/ ContentPresenter">
+                                            <Setter Property="Background" Value="{DynamicResource TsundokuMenuButtonBorderColor}"/>
+                                        </Style>
+                                    </ComboBox.Styles>
+                                </ComboBox>
+                                <Button Name="ClearShelfButton"
+                                        Theme="{StaticResource MenuButton}"
+                                        i:Attached.Icon="fa7-solid fa7-xmark"
+                                        Width="24" Height="24" FontSize="11"
+                                        VerticalAlignment="Center"
+                                        Cursor="Hand"
+                                        Click="ClearShelfClicked"
+                                        ToolTip.Tip="Clear smart shelf"
+                                        IsVisible="{CompiledBinding SelectedShelf, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -650,7 +649,7 @@
                                     Cursor="Hand"
                                     VerticalContentAlignment="Center"
                                     ItemContainerTheme="{StaticResource MenuComboBoxItem}"
-                                    Theme="{StaticResource MenuComboBox}">
+                                    Theme="{StaticResource MenuFilterComboBox}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding}" VerticalAlignment="Center"/>

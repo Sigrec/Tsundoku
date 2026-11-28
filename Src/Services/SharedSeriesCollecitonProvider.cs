@@ -46,7 +46,7 @@ public interface ISharedSeriesCollectionProvider
 /// </summary>
 public sealed partial class SharedSeriesCollectionProvider : ReactiveObject, ISharedSeriesCollectionProvider, IDisposable
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private readonly CompositeDisposable _disposables = [];
     private ReadOnlyObservableCollection<Series> _dynamicUserCollection;
 
@@ -82,7 +82,7 @@ public sealed partial class SharedSeriesCollectionProvider : ReactiveObject, ISh
         // 1. Define the text search filter predicate
         IObservable<Func<Series, bool>> textFilter = this.WhenAnyValue(x => x.SeriesFilterText)
             .DistinctUntilChanged()
-            .Throttle(TimeSpan.FromMilliseconds(400))
+            .Throttle(TimeSpan.FromMilliseconds(200))
             .Select(searchText =>
             {
                 if (string.IsNullOrWhiteSpace(searchText))
@@ -101,7 +101,6 @@ public sealed partial class SharedSeriesCollectionProvider : ReactiveObject, ISh
         IObservable<Func<Series, bool>> tsundokuFilter = this.WhenAnyValue(x => x.SelectedFilter)
             .Where(filter => filter != TsundokuFilter.Query)
             .DistinctUntilChanged()
-            .Throttle(TimeSpan.FromMilliseconds(100))
             .Select(filterEnum =>
             {
                 // Return a predicate function (Func<Series, bool>)
@@ -184,11 +183,11 @@ public sealed partial class SharedSeriesCollectionProvider : ReactiveObject, ISh
                 if (predicate is null)
                 {
                     AdvancedSearchQueryErrorMessage = "Incorrectly formatted advanced search query.";
-                    LOGGER.Warn("Advanced search query could not be parsed: {Query}", query);
+                    _logger.Warn("Advanced search query could not be parsed: {Query}", query);
                     return series => true;
                 }
 
-                LOGGER.Info("Advanced Search Query applied: {Query}", query);
+                _logger.Info("Advanced Search Query applied: {Query}", query);
                 return predicate;
             })
             .StartWith(series => true);
@@ -196,7 +195,6 @@ public sealed partial class SharedSeriesCollectionProvider : ReactiveObject, ISh
         // 3. Publisher filter predicate
         IObservable<Func<Series, bool>> publisherFilter = this.WhenAnyValue(x => x.SelectedPublisher)
             .DistinctUntilChanged()
-            .Throttle(TimeSpan.FromMilliseconds(100))
             .Select(publisher =>
             {
                 return string.IsNullOrWhiteSpace(publisher)
@@ -252,7 +250,7 @@ public sealed partial class SharedSeriesCollectionProvider : ReactiveObject, ISh
     /// <summary>
     /// Numeric property accessors keyed by user-facing filter name (case-insensitive).
     /// </summary>
-    private static readonly FrozenDictionary<string, Func<Series, decimal>> NumericAccessors =
+    private static readonly FrozenDictionary<string, Func<Series, decimal>> _numericAccessors =
         new Dictionary<string, Func<Series, decimal>>(StringComparer.OrdinalIgnoreCase)
         {
             ["Rating"] = s => s.Rating,
@@ -332,7 +330,7 @@ public sealed partial class SharedSeriesCollectionProvider : ReactiveObject, ISh
     private static Func<Series, bool>? BuildSinglePredicate(string filterName, string op, string filterValue)
     {
         // Numeric filters (Rating, Value, Read, CurVolumes, MaxVolumes)
-        return NumericAccessors.TryGetValue(filterName, out Func<Series, decimal>? accessor)
+        return _numericAccessors.TryGetValue(filterName, out Func<Series, decimal>? accessor)
             ? !decimal.TryParse(filterValue, out decimal target)
                 ? null
                 : op switch

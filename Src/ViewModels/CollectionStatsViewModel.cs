@@ -25,7 +25,7 @@ namespace Tsundoku.ViewModels;
 /// </summary>
 public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposable
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     public ObservableCollection<ISeries> Demographics { get; set; } = [];
     public ObservableValue ShounenCount { get; } = new ObservableValue(0);
@@ -131,7 +131,7 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
     public ObservableValue MaxVolumeCount10 { get; } = new ObservableValue(0);
 
     public ObservableCollection<ISeries<KeyValuePair<string, int>>> GenreDistribution { get; set; } = [];
-    private Dictionary<string, int> GenreData = [];
+    private Dictionary<string, int> _genreData = [];
     public Axis[] GenreXAxes { get; set; } = [];
     public Axis[] GenreYAxes { get; set; } = [];
 
@@ -156,9 +156,9 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
     private readonly ISharedSeriesCollectionProvider _sharedSeriesProvider;
     private readonly ICurrencyRateService _currencyRateService;
     private readonly IObservable<decimal> _collectionValueTotal;
-    private bool disposedValue;
+    private bool _disposedValue;
 
-    private static readonly TimeSpan StatsThrottle = TimeSpan.FromMilliseconds(100);
+    private static readonly TimeSpan _statsThrottle = TimeSpan.FromMilliseconds(100);
 
     public CollectionStatsViewModel(IUserService userService, ISharedSeriesCollectionProvider sharedSeriesProvider, ICurrencyRateService currencyRateService) : base(userService)
     {
@@ -168,7 +168,7 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
 
         IConnectableObservable<decimal> collectionValueTotal = _userService.UserCollectionChanges
             .AutoRefresh(x => x.Value)
-            .ThrottledSnapshot(StatsThrottle)
+            .ThrottledSnapshot(_statsThrottle)
             .Select(SumValue)
             .Replay(1);
         _collectionValueTotal = collectionValueTotal;
@@ -254,7 +254,7 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
     {
         _userService.UserCollectionChanges
             .AutoRefresh(x => x.Rating)
-            .ThrottledSnapshot(StatsThrottle)
+            .ThrottledSnapshot(_statsThrottle)
             .ObserveOn(TsundokuSchedulers.MainThread)
             .Select(list =>
             {
@@ -275,7 +275,7 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
 
         _userService.UserCollectionChanges
             .AutoRefresh(x => x.VolumesRead)
-            .ThrottledSnapshot(StatsThrottle)
+            .ThrottledSnapshot(_statsThrottle)
             .ObserveOn(TsundokuSchedulers.MainThread)
             .Select(seriesCollection => (uint)seriesCollection.Sum(item => item.VolumesRead))
             .Subscribe(volumesRead => _userService.UpdateUser(user => user.VolumesRead = volumesRead))
@@ -310,7 +310,7 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
 
         _userService.UserCollectionChanges
             .AutoRefresh(x => x.IsFavorite)
-            .ThrottledSnapshot(StatsThrottle)
+            .ThrottledSnapshot(_statsThrottle)
             .Select(seriesList => seriesList.Count(x => x.IsFavorite))
             .DistinctUntilChanged()
             .ObserveOn(TsundokuSchedulers.MainThread)
@@ -440,7 +440,7 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
 
         _ = _userService.UserCollectionChanges
                 .AutoRefresh(x => x.Rating)
-                .ThrottledSnapshot(StatsThrottle)
+                .ThrottledSnapshot(_statsThrottle)
                 .ObserveOn(TsundokuSchedulers.MainThread)
                 .Select(seriesList => // Perform all your counting logic on this snapshot
                 {
@@ -607,7 +607,7 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
 
         _userService.UserCollectionChanges
             .AutoRefresh(x => x.MaxVolumeCount)
-            .ThrottledSnapshot(StatsThrottle)
+            .ThrottledSnapshot(_statsThrottle)
             .ObserveOn(TsundokuSchedulers.MainThread)
             .Select(seriesList =>
             {
@@ -841,17 +841,17 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
                 foreach (SeriesGenre genre in series.Genres)
                 {
                     string currentGenre = genre.GetEnumMemberValue();
-                    if (!GenreData.TryAdd(currentGenre, 1))
+                    if (!_genreData.TryAdd(currentGenre, 1))
                     {
-                        GenreData[currentGenre]++;
+                        _genreData[currentGenre]++;
                     }
                 }
             }
         }
 
-        GenreData = GenreData.AsValueEnumerable().OrderBy(x => x.Value).ToDictionary(x => x.Key, x => x.Value);
+        _genreData = _genreData.AsValueEnumerable().OrderBy(x => x.Value).ToDictionary(x => x.Key, x => x.Value);
 
-        KeyValuePair<string, int>[] orderedData = GenreData.AsValueEnumerable().ToArray();
+        KeyValuePair<string, int>[] orderedData = _genreData.AsValueEnumerable().ToArray();
 
         if (GenreDistribution.Count > 0 && GenreDistribution[0] is RowSeries<KeyValuePair<string, int>> genreBarObject)
         {
@@ -859,7 +859,7 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
         }
         if (GenreYAxes is { Length: > 0 })
         {
-            GenreYAxes[0].Labels = [.. GenreData.Keys];
+            GenreYAxes[0].Labels = [.. _genreData.Keys];
         }
 
         UpdateSplitGenreCharts(orderedData);
@@ -870,7 +870,7 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
             .ObserveOn(TsundokuSchedulers.MainThread)
             .Select(seriesList =>
             {
-                GenreData.Clear();
+                _genreData.Clear();
                 foreach (Series series in seriesList)
                 {
                     if (series.Genres is not { Count: > 0 })
@@ -880,11 +880,11 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
                     {
                         string genreKey = genre.GetEnumMemberValue();
 
-                        GenreData[genreKey] = GenreData.TryGetValue(genreKey, out int count) ? count + 1 : 1;
+                        _genreData[genreKey] = _genreData.TryGetValue(genreKey, out int count) ? count + 1 : 1;
                     }
                 }
 
-                return GenreData.AsValueEnumerable().OrderBy(x => x.Value).ToArray();
+                return _genreData.AsValueEnumerable().OrderBy(x => x.Value).ToArray();
             })
             .Subscribe(calculatedGenreData =>
             {
@@ -948,7 +948,7 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
         InitializeLegendColors();
     }
 
-    private static readonly SKColor[] s_pieChartPalette =
+    private static readonly SKColor[] _pieChartPalette =
     [
         new SKColor(0xD4, 0xA8, 0x4B), // warm amber
         new SKColor(0x7E, 0x9E, 0xC2), // periwinkle
@@ -961,25 +961,25 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
     private void InitializeLegendColors()
     {
         // Demographic (5 series, indices 0-4)
-        ShounenLegendColor = SKColorToBrush(s_pieChartPalette[0]);
-        SeinenLegendColor = SKColorToBrush(s_pieChartPalette[1]);
-        ShoujoLegendColor = SKColorToBrush(s_pieChartPalette[2]);
-        JoseiLegendColor = SKColorToBrush(s_pieChartPalette[3]);
-        UnknownLegendColor = SKColorToBrush(s_pieChartPalette[4]);
+        ShounenLegendColor = SKColorToBrush(_pieChartPalette[0]);
+        SeinenLegendColor = SKColorToBrush(_pieChartPalette[1]);
+        ShoujoLegendColor = SKColorToBrush(_pieChartPalette[2]);
+        JoseiLegendColor = SKColorToBrush(_pieChartPalette[3]);
+        UnknownLegendColor = SKColorToBrush(_pieChartPalette[4]);
 
         // Status (4 series, indices 0-3)
-        OngoingLegendColor = SKColorToBrush(s_pieChartPalette[0]);
-        FinishedLegendColor = SKColorToBrush(s_pieChartPalette[1]);
-        CancelledLegendColor = SKColorToBrush(s_pieChartPalette[2]);
-        HiatusLegendColor = SKColorToBrush(s_pieChartPalette[3]);
+        OngoingLegendColor = SKColorToBrush(_pieChartPalette[0]);
+        FinishedLegendColor = SKColorToBrush(_pieChartPalette[1]);
+        CancelledLegendColor = SKColorToBrush(_pieChartPalette[2]);
+        HiatusLegendColor = SKColorToBrush(_pieChartPalette[3]);
 
         // Format (6 series, indices 0-5)
-        MangaLegendColor = SKColorToBrush(s_pieChartPalette[0]);
-        ManhwaLegendColor = SKColorToBrush(s_pieChartPalette[1]);
-        NovelLegendColor = SKColorToBrush(s_pieChartPalette[2]);
-        ComicLegendColor = SKColorToBrush(s_pieChartPalette[3]);
-        ManhuaLegendColor = SKColorToBrush(s_pieChartPalette[4]);
-        ManfraLegendColor = SKColorToBrush(s_pieChartPalette[5]);
+        MangaLegendColor = SKColorToBrush(_pieChartPalette[0]);
+        ManhwaLegendColor = SKColorToBrush(_pieChartPalette[1]);
+        NovelLegendColor = SKColorToBrush(_pieChartPalette[2]);
+        ComicLegendColor = SKColorToBrush(_pieChartPalette[3]);
+        ManhuaLegendColor = SKColorToBrush(_pieChartPalette[4]);
+        ManfraLegendColor = SKColorToBrush(_pieChartPalette[5]);
     }
 
     private static SolidColorBrush SKColorToBrush(SKColor color) => new(new Color(color.Alpha, color.Red, color.Green, color.Blue));
@@ -997,11 +997,11 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
 
     private void SetupDemographicPieChart(int initialUserCollectionCount)
     {
-        Demographics.Add(CreatePieSeries(ShounenCount, "Shounen", s_pieChartPalette[0]));
-        Demographics.Add(CreatePieSeries(SeinenCount, "Seinen", s_pieChartPalette[1]));
-        Demographics.Add(CreatePieSeries(ShoujoCount, "Shoujo", s_pieChartPalette[2]));
-        Demographics.Add(CreatePieSeries(JoseiCount, "Josei", s_pieChartPalette[3]));
-        Demographics.Add(CreatePieSeries(UnknownCount, "Unknown", s_pieChartPalette[4]));
+        Demographics.Add(CreatePieSeries(ShounenCount, "Shounen", _pieChartPalette[0]));
+        Demographics.Add(CreatePieSeries(SeinenCount, "Seinen", _pieChartPalette[1]));
+        Demographics.Add(CreatePieSeries(ShoujoCount, "Shoujo", _pieChartPalette[2]));
+        Demographics.Add(CreatePieSeries(JoseiCount, "Josei", _pieChartPalette[3]));
+        Demographics.Add(CreatePieSeries(UnknownCount, "Unknown", _pieChartPalette[4]));
 
         _userService.UserCollectionChanges
             .Where(series => series is not null)
@@ -1059,10 +1059,10 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
 
     private void SetupStatusPieChart(int initialUserCollectionCount)
     {
-        StatusDistribution.Add(CreatePieSeries(OngoingCount, "Ongoing", s_pieChartPalette[0]));
-        StatusDistribution.Add(CreatePieSeries(FinishedCount, "Finished", s_pieChartPalette[1]));
-        StatusDistribution.Add(CreatePieSeries(CancelledCount, "Cancelled", s_pieChartPalette[2]));
-        StatusDistribution.Add(CreatePieSeries(HiatusCount, "Hiatus", s_pieChartPalette[3]));
+        StatusDistribution.Add(CreatePieSeries(OngoingCount, "Ongoing", _pieChartPalette[0]));
+        StatusDistribution.Add(CreatePieSeries(FinishedCount, "Finished", _pieChartPalette[1]));
+        StatusDistribution.Add(CreatePieSeries(CancelledCount, "Cancelled", _pieChartPalette[2]));
+        StatusDistribution.Add(CreatePieSeries(HiatusCount, "Hiatus", _pieChartPalette[3]));
 
         _userService.UserCollectionChanges
             .AutoRefresh(x => x.Status)
@@ -1113,12 +1113,12 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
     }
     private void SetupFormatPieChart(int initialUserCollectionCount)
     {
-        Formats.Add(CreatePieSeries(MangaCount, "Manga", s_pieChartPalette[0]));
-        Formats.Add(CreatePieSeries(ManhwaCount, "Manhwa", s_pieChartPalette[1]));
-        Formats.Add(CreatePieSeries(NovelCount, "Novel", s_pieChartPalette[2]));
-        Formats.Add(CreatePieSeries(ComicCount, "Comic", s_pieChartPalette[3]));
-        Formats.Add(CreatePieSeries(ManhuaCount, "Manhua", s_pieChartPalette[4]));
-        Formats.Add(CreatePieSeries(ManfraCount, "Manfra", s_pieChartPalette[5]));
+        Formats.Add(CreatePieSeries(MangaCount, "Manga", _pieChartPalette[0]));
+        Formats.Add(CreatePieSeries(ManhwaCount, "Manhwa", _pieChartPalette[1]));
+        Formats.Add(CreatePieSeries(NovelCount, "Novel", _pieChartPalette[2]));
+        Formats.Add(CreatePieSeries(ComicCount, "Comic", _pieChartPalette[3]));
+        Formats.Add(CreatePieSeries(ManhuaCount, "Manhua", _pieChartPalette[4]));
+        Formats.Add(CreatePieSeries(ManfraCount, "Manfra", _pieChartPalette[5]));
 
         _userService.UserCollectionChanges
             .AutoRefresh(x => x.Format)
@@ -1196,13 +1196,13 @@ public sealed partial class CollectionStatsViewModel : ViewModelBase, IDisposabl
 
     private void Dispose(bool disposing)
     {
-        if (!disposedValue)
+        if (!_disposedValue)
         {
             if (disposing)
             {
                 _disposables.Dispose();
             }
-            disposedValue = true;
+            _disposedValue = true;
         }
     }
 

@@ -153,8 +153,8 @@ public class CardViewModelTests
     public void ShelfGroup_ReportsCountEmptyAndCustom()
     {
         CustomShelf shelf = new() { Name = "Gifts" };
-        ShelfGroup empty = new("Gifts", string.Empty, [], shelf);
-        ShelfGroup generated = new("Ongoing", "Status==Ongoing", [CreateSeries(5, 1)], null);
+        ShelfGroup empty = new("mine:gifts", "Gifts", string.Empty, [], shelf);
+        ShelfGroup generated = new("smart:ongoing", "Ongoing", "Status==Ongoing", [CreateSeries(5, 1)], null);
 
         using (Assert.EnterMultipleScope())
         {
@@ -165,6 +165,37 @@ public class CardViewModelTests
             Assert.That(generated.IsCustom, Is.False);
             Assert.That(generated.HasSubtitle, Is.True);
         }
+    }
+
+    [Test]
+    public void ShelfGroup_UpdateFrom_KeepsItemsThatStay()
+    {
+        Series a = CreateSeries(5, 1), b = CreateSeries(5, 2), c = CreateSeries(5, 3), d = CreateSeries(5, 4);
+        ShelfGroup shelf = new("status:Ongoing", "Ongoing", string.Empty, [a, b, c], null);
+        List<System.Collections.Specialized.NotifyCollectionChangedAction> actions = [];
+        shelf.Items.CollectionChanged += (_, e) => actions.Add(e.Action);
+
+        shelf.UpdateFrom(new ShelfGroup("status:Ongoing", "Ongoing", string.Empty, [c, a, d], null));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(shelf.Items, Is.EqualTo([c, a, d]));
+            Assert.That(actions, Does.Not.Contain(System.Collections.Specialized.NotifyCollectionChangedAction.Reset));
+            Assert.That(shelf.Count, Is.EqualTo(3));
+        }
+    }
+
+    [Test]
+    public void SyncInPlace_HandlesEmptyAndFullReplacement()
+    {
+        Series a = CreateSeries(5, 1), b = CreateSeries(5, 2);
+        System.Collections.ObjectModel.ObservableCollection<Series> target = [a];
+
+        ShelfGroup.SyncInPlace(target, [b]);
+        Assert.That(target, Is.EqualTo([b]));
+
+        ShelfGroup.SyncInPlace(target, []);
+        Assert.That(target, Is.Empty);
     }
 
     #endregion

@@ -16,7 +16,7 @@ public static class WindowFit
 {
     public const double ScreenMargin = 24;
 
-    private static readonly ConditionalWeakTable<Window, WindowFitState> States = [];
+    private static readonly ConditionalWeakTable<Window, WindowFitState> _states = [];
 
     /// <summary>Fits every window that opens, except those <paramref name="exclude"/> returns true for.</summary>
     public static void Register(Func<Window, bool> exclude)
@@ -44,7 +44,7 @@ public static class WindowFit
         Dispatcher.UIThread.Post(() => FitToScreen(window), DispatcherPriority.Loaded);
     }
 
-    private static WindowFitState GetState(Window window) => States.GetValue(window, static w => new WindowFitState(w));
+    private static WindowFitState GetState(Window window) => _states.GetValue(window, static w => new WindowFitState(w));
 
     private static void FitToScreen(Window window)
     {

@@ -34,8 +34,8 @@ public sealed partial class Series(
     string Publisher = "Unknown",
     uint DuplicateIndex = 0) : ReactiveObject, IDisposable, IEquatable<Series?>
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
-    private static readonly SeriesModelContext SeriesJsonModel = new(new JsonSerializerOptions()
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
+    private static readonly SeriesModelContext _seriesJsonModel = new(new JsonSerializerOptions()
     {
         WriteIndented = true,
         ReadCommentHandling = JsonCommentHandling.Disallow,
@@ -43,7 +43,7 @@ public sealed partial class Series(
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     });
 
-    [JsonIgnore] private bool disposedValue;
+    [JsonIgnore] private bool _disposedValue;
     [JsonIgnore][Reactive] public partial Bitmap? CoverBitMap { get; set; } = CoverBitMap;
     public Guid Id { get; set; } = Guid.NewGuid();
     [Reactive] public partial string Publisher { get; set; } = Publisher;
@@ -432,7 +432,7 @@ public sealed partial class Series(
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Error Creating new Series for {Input}", input);
+            _logger.Error(ex, "Error Creating new Series for {Input}", input);
         }
         finally
         {
@@ -466,14 +466,14 @@ public sealed partial class Series(
     {
         if (mediaDataDoc is null)
         {
-            LOGGER.Warn("AniList returned no data for {Input}", input);
+            _logger.Warn("AniList returned no data for {Input}", input);
             return null;
         }
 
         // Parse the root "Media" element
         if (!mediaDataDoc.RootElement.TryGetProperty("Media", out JsonElement mediaData))
         {
-            LOGGER.Warn("AniList response missing 'Media' root element for {Input}", input);
+            _logger.Warn("AniList response missing 'Media' root element for {Input}", input);
             return null;
         }
 
@@ -484,7 +484,7 @@ public sealed partial class Series(
 
         if (!isAniListId && !IsTitleSimilar(input, context.EnglishTitle, context.RomajiTitle, context.NativeTitle))
         {
-            LOGGER.Info("Not on AniList or Incorrect Entry -> Trying MangaDex");
+            _logger.Info("Not on AniList or Incorrect Entry -> Trying MangaDex");
             return null;
         }
 
@@ -513,12 +513,12 @@ public sealed partial class Series(
         // Fallback to MangaDex to fetch Japanese title for KR/TW/CW origin
         if (bookType != SeriesFormat.Novel && IsAsianNonJapanese(context.CountryOfOrigin))
         {
-            LOGGER.Info("Getting Japanese Title for Non-Japanese Series");
+            _logger.Info("Getting Japanese Title for Non-Japanese Series");
 
             using JsonDocument? altTitleDoc = await mangaDex.GetSeriesByTitleAsync(context.RomajiTitle);
             if (altTitleDoc is null)
             {
-                LOGGER.Warn("Unable to get MangaDex alt titles for \"{RomajiTitle}\"", context.RomajiTitle);
+                _logger.Warn("Unable to get MangaDex alt titles for \"{RomajiTitle}\"", context.RomajiTitle);
                 return null;
             }
 
@@ -529,7 +529,7 @@ public sealed partial class Series(
 
             if (!MangaDex.TryGetAltTitle("ja", context.MangaDexAltTitles, out context.JapaneseTitle))
             {
-                LOGGER.Warn("{RomajiTitle} at MangaDex has no japanese title", context.RomajiTitle);
+                _logger.Warn("{RomajiTitle} at MangaDex has no japanese title", context.RomajiTitle);
             }
         }
 
@@ -557,7 +557,7 @@ public sealed partial class Series(
                 using JsonDocument? altTitlesDoc = await mangaDex.GetSeriesByTitleAsync(context.RomajiTitle);
                 if (altTitlesDoc is null)
                 {
-                    LOGGER.Warn("Unable to get MangaDex info for {Title}", context.RomajiTitle);
+                    _logger.Warn("Unable to get MangaDex info for {Title}", context.RomajiTitle);
                     return null;
                 }
 
@@ -604,7 +604,7 @@ public sealed partial class Series(
 
             if (coverImage is null)
             {
-                LOGGER.Warn("Expected cover image generation to succeed, but it returned null");
+                _logger.Warn("Expected cover image generation to succeed, but it returned null");
             }
         }
 
@@ -652,25 +652,25 @@ public sealed partial class Series(
     {
         if (mediaDataDoc is null)
         {
-            LOGGER.Warn("MangaDex returned no data for {Input}", input);
+            _logger.Warn("MangaDex returned no data for {Input}", input);
             return null;
         }
 
         if (!mediaDataDoc.RootElement.TryGetProperty("data", out JsonElement data))
         {
-            LOGGER.Warn("MangaDex response missing 'data' for {Input}", input);
+            _logger.Warn("MangaDex response missing 'data' for {Input}", input);
             return null;
         }
 
         if (data.ValueKind == JsonValueKind.Array)
         {
-            LOGGER.Debug("Multiple series entries returned");
+            _logger.Debug("Multiple series entries returned");
             data = MangaDex.TryFindValidMangaDexSeries(data, input);
         }
 
         if (data.ValueKind != JsonValueKind.Object)
         {
-            LOGGER.Warn("Series {Input}, is not on MangaDex, returned {Type}", input, data.ValueKind);
+            _logger.Warn("Series {Input}, is not on MangaDex, returned {Type}", input, data.ValueKind);
             return null;
         }
 
@@ -681,13 +681,13 @@ public sealed partial class Series(
 
         if (!data.TryGetProperty("attributes", out JsonElement attributesBlock))
         {
-            LOGGER.Warn("Series {Input} missing 'attributes' block", input);
+            _logger.Warn("Series {Input} missing 'attributes' block", input);
             return null;
         }
 
         if (!attributesBlock.TryGetProperty("title", out _))
         {
-            LOGGER.Warn("Series {Input} missing 'title' block", input);
+            _logger.Warn("Series {Input} missing 'title' block", input);
             return null;
         }
 
@@ -801,7 +801,7 @@ public sealed partial class Series(
             coverImage = await bitmapHelper.UpdateCoverFromUrlAsync(coverUrl, AppFileHelper.GetFullCoverPath(context.CoverPath));
             if (coverImage is null)
             {
-                LOGGER.Warn("Expected cover image generation to succeed, but it returned null");
+                _logger.Warn("Expected cover image generation to succeed, but it returned null");
             }
         }
 
@@ -1042,7 +1042,7 @@ public sealed partial class Series(
             this.MaxVolumeCount = newMax;
             this.CurVolumeCount = newCur;
 
-            LOGGER.Info(
+            _logger.Info(
                 "Changed Series Volume Counts For {RomajiTitle} From {OldCur}/{OldMax} -> {NewCur}/{NewMax}",
                 this.Titles[TsundokuLanguage.Romaji], oldCur, oldMax, newCur, newMax
             );
@@ -1051,7 +1051,7 @@ public sealed partial class Series(
         }
         else
         {
-            LOGGER.Warn("{NewCur} cannot be greater than {NewMax}", newCur, newMax);
+            _logger.Warn("{NewCur} cannot be greater than {NewMax}", newCur, newMax);
         }
     }
 
@@ -1062,7 +1062,7 @@ public sealed partial class Series(
             uint oldCur = this.CurVolumeCount;
             this.CurVolumeCount = newCur;
 
-            LOGGER.Info(
+            _logger.Info(
                 "Updated Series Current Volume Count For {RomajiTitle} From {OldCur} to {NewCur}",
                 this.Titles[TsundokuLanguage.Romaji], oldCur, newCur
             );
@@ -1071,7 +1071,7 @@ public sealed partial class Series(
         }
         else
         {
-            LOGGER.Warn("{NewCur} cannot be greater than {MaxVolumeCount}", newCur, this.MaxVolumeCount);
+            _logger.Warn("{NewCur} cannot be greater than {MaxVolumeCount}", newCur, this.MaxVolumeCount);
         }
     }
 
@@ -1084,7 +1084,7 @@ public sealed partial class Series(
             uint oldMax = this.MaxVolumeCount;
             this.MaxVolumeCount = newMax;
 
-            LOGGER.Info(
+            _logger.Info(
                 "Updated Series Max Volume Count For {RomajiTitle} From {OldMax} to {NewMax}",
                 this.Titles[TsundokuLanguage.Romaji], oldMax, newMax
             );
@@ -1093,7 +1093,7 @@ public sealed partial class Series(
             return true;
         }
 
-        LOGGER.Warn("{NewMax} cannot be less than the highest owned volume {HighestOwned}", newMax, VolumeMath.HighestMain(_ownedVolumes));
+        _logger.Warn("{NewMax} cannot be less than the highest owned volume {HighestOwned}", newMax, VolumeMath.HighestMain(_ownedVolumes));
         return false;
     }
 
@@ -1137,7 +1137,7 @@ public sealed partial class Series(
                     string? value = altValue.GetString();
                     if (!string.IsNullOrWhiteSpace(value))
                     {
-                        LOGGER.Debug("Added [{Lang} : {Value}]", tsuLang, value);
+                        _logger.Debug("Added [{Lang} : {Value}]", tsuLang, value);
                         newTitles[tsuLang] = value;
                         break;
                     }
@@ -1168,7 +1168,7 @@ public sealed partial class Series(
 
     public bool HasGenre(SeriesGenre genre) => this.Genres is not null && this.Genres.Contains(genre);
 
-    public override string ToString() => JsonSerializer.Serialize(this, typeof(Series), SeriesJsonModel);
+    public override string ToString() => JsonSerializer.Serialize(this, typeof(Series), _seriesJsonModel);
 
     /// <summary>
     /// Extracts the series identifier (AniList numeric ID or MangaDex UUID) from the
@@ -1314,7 +1314,7 @@ public sealed partial class Series(
                     }
                     catch (Exception ex)
                     {
-                        LOGGER.Warn(ex, "Failed to load cover from file {Path}", fullPath);
+                        _logger.Warn(ex, "Failed to load cover from file {Path}", fullPath);
                     }
                 }
             }
@@ -1327,7 +1327,7 @@ public sealed partial class Series(
 
     private void Dispose(bool disposing, bool deleteCover = true)
     {
-        if (!this.disposedValue)
+        if (!this._disposedValue)
         {
             if (disposing)
             {
@@ -1339,7 +1339,7 @@ public sealed partial class Series(
             }
 
             this.CoverBitMap = null;
-            this.disposedValue = true;
+            this._disposedValue = true;
         }
     }
 
@@ -1419,14 +1419,14 @@ public sealed partial class Series(
         while (hasNextPage)
         {
             pageNum++;
-            LOGGER.Debug("Getting staff for page {num}", pageNum);
+            _logger.Debug("Getting staff for page {num}", pageNum);
             using JsonDocument? moreStaffDoc = isAniListId
                 ? await aniList.GetSeriesByIDAsync(int.Parse(input), bookType, pageNum)
                 : await aniList.GetSeriesByTitleAsync(input, bookType, pageNum);
 
             if (moreStaffDoc is null)
             {
-                LOGGER.Warn("AniList returned null when fetching additional staff (page {Page}) for {Title}", pageNum, input);
+                _logger.Warn("AniList returned null when fetching additional staff (page {Page}) for {Title}", pageNum, input);
                 break;
             }
 

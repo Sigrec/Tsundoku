@@ -23,13 +23,13 @@ namespace Tsundoku.Helpers;
 /// </summary>
 public static class MarkdownRenderer
 {
-    private static readonly FontFamily MonoFont = new("Consolas, Menlo, monospace");
-    private static readonly SolidColorBrush MutedBrush = new(Colors.Gray, 0.7);
-    private static readonly SolidColorBrush QuoteBrush = new(Colors.Gray, 0.85);
-    private static readonly string HorizontalRuleGlyph = new('─', 40);
+    private static readonly FontFamily _monoFont = new("Consolas, Menlo, monospace");
+    private static readonly SolidColorBrush _mutedBrush = new(Colors.Gray, 0.7);
+    private static readonly SolidColorBrush _quoteBrush = new(Colors.Gray, 0.85);
+    private static readonly string _horizontalRuleGlyph = new('─', 40);
     // Pre-built indentation prefixes for the common nesting depths (0..4 levels).
     // Deeper nests fall back to on-demand allocation.
-    private static readonly string[] NestPrefixes = ["", "  ", "    ", "      ", "        "];
+    private static readonly string[] _nestPrefixes = ["", "  ", "    ", "      ", "        "];
 
     public static void ApplyTo(
         SelectableTextBlock target,
@@ -84,7 +84,7 @@ public static class MarkdownRenderer
                 {
                     target.Inlines.Add(new Run(fencedBuffer.ToString().TrimEnd('\n'))
                     {
-                        FontFamily = MonoFont,
+                        FontFamily = _monoFont,
                         FontSize = 12,
                     });
                     fencedBuffer.Clear();
@@ -107,7 +107,7 @@ public static class MarkdownRenderer
 
             if (IsHorizontalRule(line))
             {
-                target.Inlines.Add(new Run(HorizontalRuleGlyph) { Foreground = MutedBrush });
+                target.Inlines.Add(new Run(_horizontalRuleGlyph) { Foreground = _mutedBrush });
                 if (i < lines.Length - 1) target.Inlines.Add(new LineBreak());
                 continue;
             }
@@ -129,7 +129,7 @@ public static class MarkdownRenderer
             string content = line[indent..];
             string nestPrefix = nestDepth <= 0
                 ? string.Empty
-                : nestDepth < NestPrefixes.Length ? NestPrefixes[nestDepth] : new string(' ', nestDepth * 2);
+                : nestDepth < _nestPrefixes.Length ? _nestPrefixes[nestDepth] : new string(' ', nestDepth * 2);
 
             if (content.Length >= 2 && (content[0] == '-' || content[0] == '*') && content[1] == ' ')
             {
@@ -145,8 +145,8 @@ public static class MarkdownRenderer
             }
             else if (content.StartsWith("> ", StringComparison.Ordinal))
             {
-                target.Inlines.Add(new Run("┃ ") { Foreground = MutedBrush });
-                Span quoteSpan = new() { FontStyle = FontStyle.Italic, Foreground = QuoteBrush };
+                target.Inlines.Add(new Run("┃ ") { Foreground = _mutedBrush });
+                Span quoteSpan = new() { FontStyle = FontStyle.Italic, Foreground = _quoteBrush };
                 AppendInlines(quoteSpan.Inlines, content[2..], ctx);
                 target.Inlines.Add(quoteSpan);
             }
@@ -163,7 +163,7 @@ public static class MarkdownRenderer
 
         if (inFencedBlock && fencedBuffer.Length > 0)
         {
-            target.Inlines.Add(new Run(fencedBuffer.ToString()) { FontFamily = MonoFont, FontSize = 12 });
+            target.Inlines.Add(new Run(fencedBuffer.ToString()) { FontFamily = _monoFont, FontSize = 12 });
         }
 
         // Footnote footer — only if any footnotes were referenced during inline parsing.
@@ -171,14 +171,14 @@ public static class MarkdownRenderer
         {
             target.Inlines.Add(new LineBreak());
             target.Inlines.Add(new LineBreak());
-            target.Inlines.Add(new Run(HorizontalRuleGlyph) { Foreground = MutedBrush });
+            target.Inlines.Add(new Run(_horizontalRuleGlyph) { Foreground = _mutedBrush });
             target.Inlines.Add(new LineBreak());
             for (int idx = 0; idx < footnoteOrder.Count; idx++)
             {
                 string key = footnoteOrder[idx];
                 if (!footnoteDefs.TryGetValue(key, out string? text)) continue;
                 target.Inlines.Add(new Run($"[{idx + 1}] ") { FontWeight = FontWeight.Bold, FontSize = 11 });
-                Span note = new() { FontSize = 11, Foreground = MutedBrush };
+                Span note = new() { FontSize = 11, Foreground = _mutedBrush };
                 AppendInlines(note.Inlines, text, ctx);
                 target.Inlines.Add(note);
                 if (idx < footnoteOrder.Count - 1) target.Inlines.Add(new LineBreak());
@@ -359,7 +359,7 @@ public static class MarkdownRenderer
                     FlushPlain(inlines, plain);
                     inlines.Add(new Run(text[(i + 1)..end])
                     {
-                        FontFamily = MonoFont,
+                        FontFamily = _monoFont,
                         FontSize = 12,
                     });
                     i = end + 1;
@@ -383,7 +383,7 @@ public static class MarkdownRenderer
                         {
                             FontSize = 10,
                             BaselineAlignment = BaselineAlignment.Top,
-                            Foreground = MutedBrush,
+                            Foreground = _mutedBrush,
                         });
                         i = close + 1;
                         continue;
@@ -493,7 +493,7 @@ public static class MarkdownRenderer
         {
             // No callback wired — still show the URL so the user can copy it manually.
             inlines.Add(new InlineUIContainer(linkTb) { BaselineAlignment = BaselineAlignment.Center });
-            inlines.Add(new Run($" ({url})") { FontSize = 11, Foreground = MutedBrush });
+            inlines.Add(new Run($" ({url})") { FontSize = 11, Foreground = _mutedBrush });
             return;
         }
         inlines.Add(new InlineUIContainer(linkTb) { BaselineAlignment = BaselineAlignment.Center });

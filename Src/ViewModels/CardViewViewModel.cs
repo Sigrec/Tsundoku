@@ -22,7 +22,7 @@ namespace Tsundoku.ViewModels;
 /// </summary>
 public sealed partial class CardViewViewModel : ViewModelBase, IDisposable
 {
-    private static readonly TimeSpan ShelfRebuildThrottle = TimeSpan.FromMilliseconds(80);
+    private static readonly TimeSpan _shelfRebuildThrottle = TimeSpan.FromMilliseconds(80);
 
     private readonly ReadOnlyObservableCollection<Series> _visibleSeries;
     private readonly ReadOnlyObservableCollection<SavedShelf> _smartShelves;
@@ -32,7 +32,9 @@ public sealed partial class CardViewViewModel : ViewModelBase, IDisposable
     [Reactive] public partial CardViewMode CardView { get; set; } = CardViewMode.Standard;
     [Reactive] public partial ShelfGrouping ShelfGrouping { get; set; } = ShelfGrouping.Status;
     [Reactive] public partial double CoverCardWidth { get; set; } = User.DefaultCoverCardWidth;
-    [Reactive] public partial IReadOnlyList<ShelfGroup> ShelfGroups { get; private set; } = [];
+
+    /// <summary>The shelves shown in Shelf view, updated in place so unchanged covers are kept.</summary>
+    public ObservableCollection<ShelfGroup> ShelfGroups { get; } = [];
 
     public double CoverCardHeight => Math.Round(CoverCardWidth * 1.5);
 
@@ -121,7 +123,7 @@ public sealed partial class CardViewViewModel : ViewModelBase, IDisposable
                 seriesPropertyChanges,
                 this.WhenAnyValue(x => x.CardView, x => x.ShelfGrouping, (_, _) => Unit.Default))
             .Where(_ => CardView == CardViewMode.Shelf)
-            .Throttle(ShelfRebuildThrottle, TsundokuSchedulers.TaskPool)
+            .Throttle(_shelfRebuildThrottle, TsundokuSchedulers.TaskPool)
             .ObserveOn(TsundokuSchedulers.MainThread)
             .Subscribe(_ => RebuildShelfGroups())
             .DisposeWith(_disposables);
@@ -156,7 +158,21 @@ public sealed partial class CardViewViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private void RebuildShelfGroups() => ShelfGroups = BuildShelfGroups([.. _visibleSeries]);
+    private void RebuildShelfGroups()
+    {
+        IReadOnlyList<ShelfGroup> desired = BuildShelfGroups([.. _visibleSeries]);
+        Dictionary<string, ShelfGroup> existing = ShelfGroups.ToDictionary(g => g.Key);
+        List<ShelfGroup> merged = [.. desired.Select(group =>
+        {
+            if (existing.TryGetValue(group.Key, out ShelfGroup? current) && ReferenceEquals(current.CustomShelf, group.CustomShelf))
+            {
+                current.UpdateFrom(group);
+                return current;
+            }
+            return group;
+        })];
+        ShelfGroup.SyncInPlace(ShelfGroups, merged);
+    }
 
     /// <summary>Groups <paramref name="series"/> into shelves for the current <see cref="ShelfGrouping"/>, keeping their order on each shelf.</summary>
     internal IReadOnlyList<ShelfGroup> BuildShelfGroups(IReadOnlyList<Series> series)
@@ -165,20 +181,20 @@ public sealed partial class CardViewViewModel : ViewModelBase, IDisposable
         {
             case ShelfGrouping.Status:
                 return [.. Enum.GetValues<SeriesStatus>()
-                    .Select(status => new ShelfGroup(status.ToString(), string.Empty, [.. series.Where(s => s.Status == status)], null))
+                    .Select(status => new ShelfGroup($"status:{status}", status.ToString(), string.Empty, series.Where(s => s.Status == status), null))
                     .Where(group => !group.IsEmpty)];
 
             case ShelfGrouping.Format:
                 return [.. Enum.GetValues<SeriesFormat>()
-                    .Select(format => new ShelfGroup(format.ToString(), string.Empty, [.. series.Where(s => s.Format == format)], null))
+                    .Select(format => new ShelfGroup($"format:{format}", format.ToString(), string.Empty, series.Where(s => s.Format == format), null))
                     .Where(group => !group.IsEmpty)];
 
             case ShelfGrouping.SmartShelves:
             {
                 List<ShelfGroup> groups =
                 [
-                    new("Favorites", string.Empty, [.. series.Where(s => s.IsFavorite)], null),
-                    new("Has Gaps", string.Empty, [.. series.Where(s => s.HasGaps)], null),
+                    new("smart:favorites", "Favorites", string.Empty, series.Where(s => s.IsFavorite), null),
+                    new("smart:gaps", "Has Gaps", string.Empty, series.Where(s => s.HasGaps), null),
                 ];
                 foreach (SavedShelf smart in _smartShelves)
                 {
@@ -188,7 +204,7 @@ public sealed partial class CardViewViewModel : ViewModelBase, IDisposable
                         _logger.SmartShelfQueryInvalid(smart.Name, smart.Query);
                         continue;
                     }
-                    groups.Add(new ShelfGroup(smart.Name, smart.Query, [.. series.Where(predicate)], null));
+                    groups.Add(new ShelfGroup($"smart:{smart.Id}", smart.Name, smart.Query, series.Where(predicate), null));
                 }
                 return groups;
             }
@@ -198,10 +214,10 @@ public sealed partial class CardViewViewModel : ViewModelBase, IDisposable
                 List<ShelfGroup> groups = [.. CustomShelves.Select(shelf =>
                 {
                     HashSet<Guid> ids = [.. shelf.SeriesIds];
-                    return new ShelfGroup(shelf.Name, string.Empty, [.. series.Where(s => ids.Contains(s.Id))], shelf);
+                    return new ShelfGroup($"mine:{shelf.Id}", shelf.Name, string.Empty, series.Where(s => ids.Contains(s.Id)), shelf);
                 })];
                 HashSet<Guid> shelved = [.. CustomShelves.SelectMany(shelf => shelf.SeriesIds)];
-                groups.Add(new ShelfGroup("Not on a shelf", string.Empty, [.. series.Where(s => !shelved.Contains(s.Id))], null));
+                groups.Add(new ShelfGroup("mine:none", "Not on a shelf", string.Empty, series.Where(s => !shelved.Contains(s.Id)), null));
                 return groups;
             }
         }

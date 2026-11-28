@@ -14,7 +14,7 @@ public static class UnhandledErrorReporter
     private const string DialogTitle = "Tsundoku Ran Into an Error";
     private const string DialogSummary = "Something went wrong. You can keep using Tsundoku, but restart it if anything looks off.";
 
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private static IClassicDesktopStyleApplicationLifetime? _desktop;
     private static bool _isDialogOpen;
 
@@ -35,16 +35,16 @@ public static class UnhandledErrorReporter
         TaskScheduler.UnobservedTaskException += (sender, e) =>
         {
             e.SetObserved();
-            LOGGER.Error(e.Exception, "Unobserved background task error");
+            _logger.Error(e.Exception, "Unobserved background task error");
         };
 
         AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
-            LOGGER.Fatal(e.ExceptionObject as Exception, "Unhandled error on a background thread; the app is closing");
+            _logger.Fatal(e.ExceptionObject as Exception, "Unhandled error on a background thread; the app is closing");
     }
 
     private static void Report(Exception exception, string logMessage)
     {
-        LOGGER.Error(exception, logMessage);
+        _logger.Error(exception, logMessage);
         Dispatcher.UIThread.Post(() => _ = ShowAsync(exception));
     }
 

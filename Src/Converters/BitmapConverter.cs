@@ -4,7 +4,7 @@ namespace Tsundoku.Converters;
 
 public static class BitmapConverter
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
     /// Converts an Avalonia Bitmap to a byte array in PNG format.
@@ -16,7 +16,7 @@ public static class BitmapConverter
     {
         if (bitmap is null)
         {
-            LOGGER.Warn("Attempted to convert a null Bitmap to PNG bytes.");
+            _logger.Warn("Attempted to convert a null Bitmap to PNG bytes.");
             return null;
         }
 
@@ -28,7 +28,7 @@ public static class BitmapConverter
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to convert Bitmap to PNG bytes.");
+            _logger.Error(ex, "Failed to convert Bitmap to PNG bytes.");
             return null;
         }
     }
@@ -42,7 +42,7 @@ public static class BitmapConverter
     {
         if (imageBytes is null || imageBytes.Length == 0)
         {
-            LOGGER.Warn("Attempted to convert a null or empty byte array to Bitmap.");
+            _logger.Warn("Attempted to convert a null or empty byte array to Bitmap.");
             return null;
         }
 
@@ -53,7 +53,7 @@ public static class BitmapConverter
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to convert bytes to Bitmap.");
+            _logger.Error(ex, "Failed to convert bytes to Bitmap.");
             return null;
         }
     }

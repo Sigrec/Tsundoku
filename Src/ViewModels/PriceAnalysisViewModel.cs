@@ -23,9 +23,9 @@ public sealed partial class PriceAnalysisViewModel : ViewModelBase, IDisposable
     public AvaloniaList<string> AvailableWebsites { get; } = [];
     public AvaloniaList<string> SelectedWebsites { get; } = [];
     private readonly StringBuilder _curWebsites = new();
-    private static readonly Region[] CachedRegionValues = Enum.GetValues<Region>();
+    private static readonly Region[] _cachedRegionValues = Enum.GetValues<Region>();
 
-    private static readonly FrozenDictionary<Website, string> WebsiteTitles =
+    private static readonly FrozenDictionary<Website, string> _websiteTitles =
         new Dictionary<Website, string>
         {
             [Website.AllStarComics] = AllStarComics.TITLE,
@@ -74,7 +74,7 @@ public sealed partial class PriceAnalysisViewModel : ViewModelBase, IDisposable
             .DistinctUntilChanged()
             .Subscribe(region =>
             {
-                CurRegionIndex = Array.IndexOf(CachedRegionValues, region);
+                CurRegionIndex = Array.IndexOf(_cachedRegionValues, region);
                 RebuildAvailableWebsites(region);
             })
             .DisposeWith(_disposables);
@@ -86,7 +86,7 @@ public sealed partial class PriceAnalysisViewModel : ViewModelBase, IDisposable
         AvailableWebsites.Clear();
         foreach (Website site in MangaAndLightNovelWebScrape.Helpers.GetRegionWebsiteList(region))
         {
-            if (WebsiteTitles.TryGetValue(site, out string? title))
+            if (_websiteTitles.TryGetValue(site, out string? title))
             {
                 AvailableWebsites.Add(title);
             }

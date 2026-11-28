@@ -15,7 +15,7 @@ public interface IThemeResourceService
 
 public sealed class ThemeResourceService : IThemeResourceService
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     // Reverse lookup: C# property name → (resource key, getter)
     private static readonly FrozenDictionary<string, (string Key, Func<TsundokuTheme, SolidColorBrush> Getter)> _propertyToResource =

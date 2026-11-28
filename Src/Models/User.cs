@@ -24,7 +24,7 @@ public sealed partial class User : ReactiveObject
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     [Reactive] public partial double DataVersion { get; set; } = ViewModelBase.SCHEMA_VERSION;
     [Reactive] public partial string UserName { get; set; } = "UserName";
@@ -170,7 +170,7 @@ public sealed partial class User : ReactiveObject
                 }
             }
             userData[nameof(DataVersion)] = 1.5;
-            LOGGER.Info("Updated Users Data to v1.5", !isImport);
+            _logger.Info("Updated Users Data to v1.5", !isImport);
             updatedVersion = true;
         }
 
@@ -186,7 +186,7 @@ public sealed partial class User : ReactiveObject
             }
 
             userData[nameof(DataVersion)] = 1.6;
-            LOGGER.Info("Updated Users Data to v1.6", !isImport);
+            _logger.Info("Updated Users Data to v1.6", !isImport);
             updatedVersion = true;
         }
 
@@ -196,7 +196,7 @@ public sealed partial class User : ReactiveObject
 
             userData.AsObject().Add(nameof(UserIcon), defaultFileByte);
             userData[nameof(DataVersion)] = 1.7;
-            LOGGER.Info("Updated Users Data to v1.7", !isImport);
+            _logger.Info("Updated Users Data to v1.7", !isImport);
             updatedVersion = true;
         }
 
@@ -212,7 +212,7 @@ public sealed partial class User : ReactiveObject
             }
 
             userData[nameof(DataVersion)] = 1.8;
-            LOGGER.Info("Updated Users Data to v1.8", !isImport);
+            _logger.Info("Updated Users Data to v1.8", !isImport);
             updatedVersion = true;
         }
 
@@ -230,7 +230,7 @@ public sealed partial class User : ReactiveObject
                 }
             }
             userData[nameof(DataVersion)] = 1.9;
-            LOGGER.Info("Updated Users Data to v1.9", !isImport);
+            _logger.Info("Updated Users Data to v1.9", !isImport);
             updatedVersion = true;
         }
 
@@ -251,7 +251,7 @@ public sealed partial class User : ReactiveObject
             userData.AsObject().Remove("MeanScore");
 
             userData[nameof(DataVersion)] = 2.0;
-            LOGGER.Info("Updated Users Data to v2.0", !isImport);
+            _logger.Info("Updated Users Data to v2.0", !isImport);
             updatedVersion = true;
         }
 
@@ -274,7 +274,7 @@ public sealed partial class User : ReactiveObject
                 }
             }
             userData[nameof(DataVersion)] = 2.1;
-            LOGGER.Info("Updated Users Data to v2.1", !isImport);
+            _logger.Info("Updated Users Data to v2.1", !isImport);
             updatedVersion = true;
         }
 
@@ -282,7 +282,7 @@ public sealed partial class User : ReactiveObject
         {
             userData[nameof(Memberships)]!.AsObject().Remove("RightStufAnime");
             userData[nameof(DataVersion)] = 2.2;
-            LOGGER.Info("Updated Users Data to v2.2", !isImport);
+            _logger.Info("Updated Users Data to v2.2", !isImport);
             updatedVersion = true;
         }
 
@@ -290,7 +290,7 @@ public sealed partial class User : ReactiveObject
         {
             userData.AsObject().Add(new KeyValuePair<string, JsonNode?>("Region", Region.America.ToString()));
             userData[nameof(DataVersion)] = 2.4;
-            LOGGER.Info("Updated Users Data to v2.4", !isImport);
+            _logger.Info("Updated Users Data to v2.4", !isImport);
             updatedVersion = true;
         }
 
@@ -306,11 +306,11 @@ public sealed partial class User : ReactiveObject
                 {
                     series["Cover"] = $@"{coverFileName[0]}_{format}.{oldCoverFileName[^3..]}";
                     File.Move(oldCoverFileName, series["Cover"]!.ToString());
-                    LOGGER.Debug("Updated {} Cover File Name", series["Titles"]!["Romaji"]!.ToString());
+                    _logger.Debug("Updated {} Cover File Name", series["Titles"]!["Romaji"]!.ToString());
                 }
             }
             userData[nameof(DataVersion)] = 2.5;
-            LOGGER.Info("Updated Users Data to v2.5", !isImport);
+            _logger.Info("Updated Users Data to v2.5", !isImport);
             updatedVersion = true;
         }
 
@@ -328,7 +328,7 @@ public sealed partial class User : ReactiveObject
                 }
             }
             userData[nameof(DataVersion)] = 3.0;
-            LOGGER.Info("Updated Users Data to v3.0", !isImport);
+            _logger.Info("Updated Users Data to v3.0", !isImport);
             updatedVersion = true;
         }
 
@@ -340,7 +340,7 @@ public sealed partial class User : ReactiveObject
                 themeJsonArray.ElementAt(x)!.AsObject().Remove("SeriesButtonBGHoverColor");
             }
             userData[nameof(DataVersion)] = 4.0;
-            LOGGER.Info("Updated Users Data to v4.0", !isImport);
+            _logger.Info("Updated Users Data to v4.0", !isImport);
             updatedVersion = true;
         }
 
@@ -353,7 +353,7 @@ public sealed partial class User : ReactiveObject
                 series.Remove("Cost");
             }
             userData[nameof(DataVersion)] = 5.0;
-            LOGGER.Info("Updated Users Data to v5.0", !isImport);
+            _logger.Info("Updated Users Data to v5.0", !isImport);
             updatedVersion = true;
         }
 
@@ -366,7 +366,7 @@ public sealed partial class User : ReactiveObject
             }
             userData[nameof(Memberships)]!.AsObject().Remove("Barnes & Noble");
             userData[nameof(DataVersion)] = 5.1;
-            LOGGER.Info("Updated Users Data to v5.1", !isImport);
+            _logger.Info("Updated Users Data to v5.1", !isImport);
             updatedVersion = true;
         }
 
@@ -385,7 +385,7 @@ public sealed partial class User : ReactiveObject
                 }
             }
             userData[nameof(DataVersion)] = 5.2;
-            LOGGER.Info("Updated Users Data to v5.2", !isImport);
+            _logger.Info("Updated Users Data to v5.2", !isImport);
             updatedVersion = true;
         }
 
@@ -398,7 +398,7 @@ public sealed partial class User : ReactiveObject
             }
             userData.AsObject().Remove("CurDataVersion");
             userData.AsObject().Add(nameof(DataVersion), "6.0");
-            LOGGER.Info("Updated Users Data to v6.0", !isImport);
+            _logger.Info("Updated Users Data to v6.0", !isImport);
             updatedVersion = true;
         }
 
@@ -450,7 +450,7 @@ public sealed partial class User : ReactiveObject
                 }
             }
             userData[nameof(DataVersion)] = 6.2;
-            LOGGER.Info("Updated schema to v6.2: Removed 15 unused theme colors, added 8 new theme colors");
+            _logger.Info("Updated schema to v6.2: Removed 15 unused theme colors, added 8 new theme colors");
         }
 
         if (curVersion < 6.4) // 6.4 Adds SavedShelves (named filter expressions for the main window).
@@ -460,7 +460,7 @@ public sealed partial class User : ReactiveObject
                 userData.AsObject().Add(nameof(SavedShelves), new JsonArray());
             }
             userData[nameof(DataVersion)] = 6.4;
-            LOGGER.Info("Updated schema to v6.4: Added SavedShelves");
+            _logger.Info("Updated schema to v6.4: Added SavedShelves");
             updatedVersion = true;
         }
 
@@ -475,7 +475,7 @@ public sealed partial class User : ReactiveObject
                 userData.AsObject().Add(nameof(PreferNearlyCompleteSeriesPick), false);
             }
             userData[nameof(DataVersion)] = 6.5;
-            LOGGER.Info("Updated schema to v6.5: Added LastSelectedShelfId and PreferNearlyCompleteSeriesPick");
+            _logger.Info("Updated schema to v6.5: Added LastSelectedShelfId and PreferNearlyCompleteSeriesPick");
             updatedVersion = true;
         }
 
@@ -490,7 +490,7 @@ public sealed partial class User : ReactiveObject
                 userData.AsObject().Add(nameof(TrashedSeries), new JsonArray());
             }
             userData[nameof(DataVersion)] = 6.6;
-            LOGGER.Info("Updated schema to v6.6: Added SecondaryCurrency and TrashedSeries");
+            _logger.Info("Updated schema to v6.6: Added SecondaryCurrency and TrashedSeries");
             updatedVersion = true;
         }
 
@@ -505,7 +505,7 @@ public sealed partial class User : ReactiveObject
                 userData.AsObject().Add(nameof(BackupFolderPath), null);
             }
             userData[nameof(DataVersion)] = 6.7;
-            LOGGER.Info("Updated schema to v6.7: Added BackupRetentionCount and BackupFolderPath");
+            _logger.Info("Updated schema to v6.7: Added BackupRetentionCount and BackupFolderPath");
             updatedVersion = true;
         }
 
@@ -531,7 +531,7 @@ public sealed partial class User : ReactiveObject
                 }
             }
             userData[nameof(DataVersion)] = 6.8;
-            LOGGER.Info("Updated schema to v6.8: Added OwnedVolumes and SpecialVolumes to every series");
+            _logger.Info("Updated schema to v6.8: Added OwnedVolumes and SpecialVolumes to every series");
             updatedVersion = true;
         }
 
@@ -545,7 +545,7 @@ public sealed partial class User : ReactiveObject
                 }
             }
             userData[nameof(DataVersion)] = 6.9;
-            LOGGER.Info("Updated schema to v6.9: Added SeriesSpecialVolumeColor to every saved theme");
+            _logger.Info("Updated schema to v6.9: Added SeriesSpecialVolumeColor to every saved theme");
             updatedVersion = true;
         }
 
@@ -570,7 +570,7 @@ public sealed partial class User : ReactiveObject
                 userObj.Add(nameof(CustomShelves), new JsonArray());
             }
             userData[nameof(DataVersion)] = 7.0;
-            LOGGER.Info("Updated schema to v7.0: Added card views (Display, ShelfGrouping, CoverCardWidth, CustomShelves)");
+            _logger.Info("Updated schema to v7.0: Added card views (Display, ShelfGrouping, CoverCardWidth, CustomShelves)");
             updatedVersion = true;
         }
 

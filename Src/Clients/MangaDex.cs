@@ -10,7 +10,7 @@ namespace Tsundoku.Clients;
 /// </summary>
 public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private readonly HttpClient _mangadexClient = httpClientFactory.CreateClient("MangaDexClient");
 
     /// <summary>Maximum number of concurrent requests when fetching staff relationships.</summary>
@@ -20,7 +20,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
     private const string StaffSeparator = " | ";
 
     /// <summary>Length of the staff separator, used when trimming trailing separators.</summary>
-    private static readonly int StaffSeparatorLength = StaffSeparator.Length;
+    private static readonly int _staffSeparatorLength = StaffSeparator.Length;
 
     /// <summary>Preferred language code for biography lookups.</summary>
     private const string PreferredBiographyLanguage = "en";
@@ -63,7 +63,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
             string queryString = string.Join('&', query.Select(kvp => $"{kvp.Key}={kvp.Value}"));
             string endpoint = $"manga?{queryString}";
 
-            LOGGER.Debug("MangaDex: Getting series by title async \"{BaseAddress}{Endpoint}\"", _mangadexClient.BaseAddress, endpoint);
+            _logger.Debug("MangaDex: Getting series by title async \"{BaseAddress}{Endpoint}\"", _mangadexClient.BaseAddress, endpoint);
 
             using HttpResponseMessage response = await _mangadexClient.GetAsync(endpoint);
             response.EnsureSuccessStatusCode();
@@ -73,15 +73,15 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
         }
         catch (HttpRequestException ex)
         {
-            LOGGER.Error(ex, "HTTP error while getting series for title: {Title}", title);
+            _logger.Error(ex, "HTTP error while getting series for title: {Title}", title);
         }
         catch (JsonException ex)
         {
-            LOGGER.Error(ex, "JSON parsing error for series title: {Title}", title);
+            _logger.Error(ex, "JSON parsing error for series title: {Title}", title);
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Unexpected error for series title: {Title}", title);
+            _logger.Error(ex, "Unexpected error for series title: {Title}", title);
         }
 
         return null;
@@ -99,7 +99,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
         try
         {
             string endpoint = $"manga/{id}";
-            LOGGER.Debug("Getting series by ID async {Uri}", _mangadexClient.BaseAddress + endpoint);
+            _logger.Debug("Getting series by ID async {Uri}", _mangadexClient.BaseAddress + endpoint);
 
             using HttpResponseMessage response = await _mangadexClient.GetAsync(endpoint);
             response.EnsureSuccessStatusCode();
@@ -109,15 +109,15 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
         }
         catch (HttpRequestException ex)
         {
-            LOGGER.Error(ex, "MangaDex HTTP error while getting series for ID: {Id}", id);
+            _logger.Error(ex, "MangaDex HTTP error while getting series for ID: {Id}", id);
         }
         catch (JsonException ex)
         {
-            LOGGER.Error(ex, "MangaDex JSON parsing error for series ID: {Id}", id);
+            _logger.Error(ex, "MangaDex JSON parsing error for series ID: {Id}", id);
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "MangaDex unexpected error for series ID: {Id}", id);
+            _logger.Error(ex, "MangaDex unexpected error for series ID: {Id}", id);
         }
 
         return null;
@@ -136,7 +136,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
         try
         {
             string endpoint = $"author/{id}";
-            LOGGER.Debug("Getting {Type} relationship async via {Url}", type, _mangadexClient.BaseAddress + endpoint);
+            _logger.Debug("Getting {Type} relationship async via {Url}", type, _mangadexClient.BaseAddress + endpoint);
 
             using HttpResponseMessage response = await _mangadexClient.GetAsync(endpoint);
             response.EnsureSuccessStatusCode();
@@ -173,15 +173,15 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
         }
         catch (HttpRequestException ex)
         {
-            LOGGER.Error(ex, "MangaDex HTTP error while getting author for ID: {Id}", id);
+            _logger.Error(ex, "MangaDex HTTP error while getting author for ID: {Id}", id);
         }
         catch (JsonException ex)
         {
-            LOGGER.Error(ex, "MangaDex JSON parsing error for author ID: {Id}", id);
+            _logger.Error(ex, "MangaDex JSON parsing error for author ID: {Id}", id);
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "MangaDex unexpected error for author ID: {Id}", id);
+            _logger.Error(ex, "MangaDex unexpected error for author ID: {Id}", id);
         }
 
         return (string.Empty, null);
@@ -250,7 +250,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
         {
             if (string.IsNullOrWhiteSpace(staffNameRaw))
             {
-                LOGGER.Warn("Unable to get MangaDex staff {Id} type {Type} for series {Title}", entry.Id, entry.Type, title);
+                _logger.Warn("Unable to get MangaDex staff {Id} type {Type} for series {Title}", entry.Id, entry.Type, title);
                 continue;
             }
 
@@ -279,14 +279,14 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
             fullStaffBuilder.Append(staffName).Append(StaffSeparator);
         }
 
-        if (fullStaffBuilder.Length > StaffSeparatorLength)
+        if (fullStaffBuilder.Length > _staffSeparatorLength)
         {
-            fullStaffBuilder.Length -= StaffSeparatorLength;
+            fullStaffBuilder.Length -= _staffSeparatorLength;
         }
 
-        if (nativeStaffBuilder.Length > StaffSeparatorLength)
+        if (nativeStaffBuilder.Length > _staffSeparatorLength)
         {
-            nativeStaffBuilder.Length -= StaffSeparatorLength;
+            nativeStaffBuilder.Length -= _staffSeparatorLength;
         }
 
         return (fullStaffBuilder, nativeStaffBuilder);
@@ -313,7 +313,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
         try
         {
             string endpoint = $"cover/{id}";
-            LOGGER.Debug("Getting cover async from {Uri}", _mangadexClient.BaseAddress + endpoint);
+            _logger.Debug("Getting cover async from {Uri}", _mangadexClient.BaseAddress + endpoint);
 
             using HttpResponseMessage response = await _mangadexClient.GetAsync(endpoint);
             response.EnsureSuccessStatusCode();
@@ -323,7 +323,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
 
             if (!json.RootElement.TryGetProperty("data", out JsonElement data))
             {
-                LOGGER.Warn("MangaDex cover response missing 'data' for ID: {Id}", id);
+                _logger.Warn("MangaDex cover response missing 'data' for ID: {Id}", id);
                 return null;
             }
 
@@ -370,7 +370,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
 
             if (coverImage is null)
             {
-                LOGGER.Warn("Unable to get MangaDex cover for {Title}", title);
+                _logger.Warn("Unable to get MangaDex cover for {Title}", title);
                 return null;
             }
 
@@ -378,15 +378,15 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
         }
         catch (HttpRequestException ex)
         {
-            LOGGER.Error(ex, "MangaDex HTTP error while getting cover for ID: {Id}", id);
+            _logger.Error(ex, "MangaDex HTTP error while getting cover for ID: {Id}", id);
         }
         catch (JsonException ex)
         {
-            LOGGER.Error(ex, "MangaDex JSON parsing error for cover ID: {Id}", id);
+            _logger.Error(ex, "MangaDex JSON parsing error for cover ID: {Id}", id);
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "MangaDex unexpected error for cover ID: {Id}", id);
+            _logger.Error(ex, "MangaDex unexpected error for cover ID: {Id}", id);
         }
 
         return null;
@@ -416,7 +416,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
             userInput.Contains("Fan Colored", StringComparison.OrdinalIgnoreCase) ||
             userInput.Contains("Official Colored", StringComparison.OrdinalIgnoreCase))
         {
-            LOGGER.Debug("User Input contains digital string");
+            _logger.Debug("User Input contains digital string");
             return true;
         }
 
@@ -438,7 +438,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
                     alt.Contains("Fan Colored", StringComparison.OrdinalIgnoreCase) ||
                     alt.Contains("Official Colored", StringComparison.OrdinalIgnoreCase))
                 {
-                    LOGGER.Debug("English Alt Title contains digital dtring");
+                    _logger.Debug("English Alt Title contains digital dtring");
                     return true;
                 }
             }
@@ -481,7 +481,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
             {
                 // Neither AniList nor MangaDex ID could be determined. This is an error.
                 // Log and throw an exception, or return a default/null based on desired behavior.
-                // LOGGER?.LogError("Failed to construct manga link: No valid AniList 'al' ID, 'curMangaDexId', or 'data.id' found.");
+                // _logger?.LogError("Failed to construct manga link: No valid AniList 'al' ID, 'curMangaDexId', or 'data.id' found.");
                 throw new ArgumentException("Could not determine a valid Manga ID from provided data.");
             }
         }
@@ -520,7 +520,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
             string? enAlt = null;
             if (!altMatch && altTitles.ValueKind == JsonValueKind.Array)
             {
-                LOGGER.Debug("Checking alt titles for matching title input");
+                _logger.Debug("Checking alt titles for matching title input");
                 foreach (JsonElement altEntry in altTitles.EnumerateArray())
                 {
                     foreach (JsonProperty prop in altEntry.EnumerateObject())
@@ -557,11 +557,11 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
             }
             else
             {
-                LOGGER.Debug("Series ({Input} | {EnTitle} | {EnAlt}) is digital only, skipping", input, enTitle, enAlt);
+                _logger.Debug("Series ({Input} | {EnTitle} | {EnAlt}) is digital only, skipping", input, enTitle, enAlt);
             }
         }
 
-        LOGGER.Info("{Input} did not return any valid series from MangaDex", input);
+        _logger.Info("{Input} did not return any valid series from MangaDex", input);
         return default;
     }
 
@@ -584,7 +584,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
             {
                 if (!item.TryGetProperty("attributes", out JsonElement attrs))
                 {
-                    LOGGER.Debug("Skipping item: missing 'attributes'.");
+                    _logger.Debug("Skipping item: missing 'attributes'.");
                     continue;
                 }
 
@@ -595,11 +595,11 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
                     string? titleValue = titleEn.GetString();
                     if (!string.IsNullOrWhiteSpace(titleValue))
                     {
-                        LOGGER.Debug("Checking title[\"en\"] = \"{TitleValue}\" against \"{EnglishTitle}\"", titleValue, englishTitle);
+                        _logger.Debug("Checking title[\"en\"] = \"{TitleValue}\" against \"{EnglishTitle}\"", titleValue, englishTitle);
 
                         if (string.Equals(titleValue, englishTitle, StringComparison.OrdinalIgnoreCase))
                         {
-                            LOGGER.Debug("Match found in title[\"en\"]");
+                            _logger.Debug("Match found in title[\"en\"]");
                             return attrs.TryGetProperty("altTitles", out JsonElement matchedAltTitles)
                                 ? matchedAltTitles
                                 : null;
@@ -608,7 +608,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
                 }
                 else
                 {
-                    LOGGER.Debug("title[\"en\"] is missing or empty.");
+                    _logger.Debug("title[\"en\"] is missing or empty.");
                 }
 
                 // Check altTitles array
@@ -622,11 +622,11 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
                             string? altValue = altProp.Value.GetString();
                             if (!string.IsNullOrWhiteSpace(altValue))
                             {
-                                LOGGER.Debug("Checking altTitles[{AltPropName}] = \"{AltValue}\" against \"{NativeTitle}\"", altProp.Name, altValue, nativeTitle);
+                                _logger.Debug("Checking altTitles[{AltPropName}] = \"{AltValue}\" against \"{NativeTitle}\"", altProp.Name, altValue, nativeTitle);
 
                                 if (string.Equals(altValue, nativeTitle, StringComparison.OrdinalIgnoreCase))
                                 {
-                                    LOGGER.Debug("Match found in altTitles[{AltPropName}]", altProp.Name);
+                                    _logger.Debug("Match found in altTitles[{AltPropName}]", altProp.Name);
                                     return altTitles;
                                 }
                             }
@@ -635,11 +635,11 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
                 }
                 else
                 {
-                    LOGGER.Debug("altTitles is missing or not an array.");
+                    _logger.Debug("altTitles is missing or not an array.");
                 }
             }
 
-            LOGGER.Debug("No matching title[\"en\"] or altTitles entry found in any array item.");
+            _logger.Debug("No matching title[\"en\"] or altTitles entry found in any array item.");
         }
         else if (root.ValueKind == JsonValueKind.Object &&
                  root.TryGetProperty("data", out JsonElement data) &&
@@ -647,7 +647,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
                  attrs.TryGetProperty("altTitles", out JsonElement altTitles) &&
                  altTitles.ValueKind == JsonValueKind.Array)
         {
-            LOGGER.Debug("Found direct data.attributes.altTitles path in root object.");
+            _logger.Debug("Found direct data.attributes.altTitles path in root object.");
             return altTitles;
         }
 
@@ -762,7 +762,7 @@ public sealed partial class MangaDex(IHttpClientFactory httpClientFactory)
             !attributes.TryGetProperty("tags", out JsonElement tags) || 
             tags.ValueKind != JsonValueKind.Array)
         {
-            LOGGER.Info("No genre(s) returned for {Title} from MangaDex", romajiTitle);
+            _logger.Info("No genre(s) returned for {Title} from MangaDex", romajiTitle);
             return [];
         }
 

@@ -8,7 +8,7 @@ namespace Tsundoku.Views;
 
 public sealed partial class TrashWindow : ReactiveWindow<TrashViewModel>, IManagedWindow
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private readonly IPopupDialogService _popupDialogService;
     public bool IsOpen { get; set; }
 

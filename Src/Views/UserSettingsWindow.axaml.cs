@@ -13,7 +13,7 @@ namespace Tsundoku.Views;
 
 public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsViewModel>, IManagedWindow
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     public bool IsOpen { get; set; }
     private readonly IPopupDialogService _popupDialogService;
     private readonly IApiHealthCheckService _apiHealthCheckService;
@@ -91,7 +91,7 @@ public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsView
         }
         catch (IOException ex)
         {
-            LOGGER.Error(ex);
+            _logger.Error(ex);
             await ShowFileErrorDialog();
         }
     }
@@ -175,7 +175,7 @@ public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsView
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to repair user data");
+            _logger.Error(ex, "Failed to repair user data");
             await _popupDialogService.ShowAsync(
                 "Repair Failed",
                 "fa7-solid fa7-circle-exclamation",
@@ -233,7 +233,7 @@ public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsView
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to choose backup folder");
+            _logger.Error(ex, "Failed to choose backup folder");
             await ShowFileErrorDialog("Unable to use that folder as the backup location.");
         }
     }
@@ -243,16 +243,16 @@ public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsView
         try
         {
             Process.Start(new ProcessStartInfo(folderPath) { UseShellExecute = true, Verb = "open" });
-            LOGGER.Debug("Opened folder: {FolderPath}", folderPath);
+            _logger.Debug("Opened folder: {FolderPath}", folderPath);
         }
         catch (System.ComponentModel.Win32Exception)
         {
             try { Process.Start("explorer.exe", folderPath); }
-            catch (Exception ex) { LOGGER.Error(ex, "Failed to open folder: {FolderPath}", folderPath); }
+            catch (Exception ex) { _logger.Error(ex, "Failed to open folder: {FolderPath}", folderPath); }
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to open folder: {FolderPath}", folderPath);
+            _logger.Error(ex, "Failed to open folder: {FolderPath}", folderPath);
         }
     }
 
@@ -262,7 +262,7 @@ public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsView
         if (!string.IsNullOrWhiteSpace(newUsername))
         {
             ViewModel!.UpdateUserName(newUsername);
-            LOGGER.Info("Username Changed to {Username}", newUsername);
+            _logger.Info("Username Changed to {Username}", newUsername);
         }
     }
 

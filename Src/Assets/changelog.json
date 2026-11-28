@@ -198,7 +198,7 @@
       "Controls in Settings now opens a window listing every shortcut and click action, including ones that weren't listed before, and buttons that only show an icon now have tooltips",
       "New card views: switch between Standard, Compact, Covers, List, and Shelf with the buttons in the filter row or Ctrl+1 to Ctrl+5. Covers has a size slider, and favorites, selection, and complete series use the same badges in every view",
       "Shelf view groups your covers by status, format, or Smart Shelves, or onto shelves you create yourself: drag covers onto a shelf or use Add to Shelf in the bulk edit bar. Saved filters are now called Smart Shelves",
-      "Collection Stats update faster, especially after bulk edits",
+      "Changing filters feels much snappier: dropdown filters apply right away, search waits less after you type, and cards fade in quickly instead of taking almost a second. Collection Stats also update faster, especially after bulk edits",
       "Fixed the completion animation not playing, and the Refresh Series picker losing your selection when searching or mixing up series with the same title",
       "Upgraded the Avalonia UI framework to 12.2.0"
     ],
