@@ -6,7 +6,7 @@ namespace Tsundoku.ViewModels;
 
 public sealed partial class TrashViewModel : ViewModelBase
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     public ReadOnlyObservableCollection<TrashedSeries> Trash { get; }
     public int RetentionDays { get; }

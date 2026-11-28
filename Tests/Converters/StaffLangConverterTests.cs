@@ -8,7 +8,7 @@ namespace Tsundoku.Tests.Converters;
 [Parallelizable(ParallelScope.All)]
 public class StaffLangConverterTests
 {
-    private static readonly StaffLangConverter Converter = StaffLangConverter.Instance;
+    private static readonly StaffLangConverter _converter = StaffLangConverter.Instance;
 
     private static Dictionary<TsundokuLanguage, string> CreateStaff(
         string romaji = "Romaji Name",
@@ -36,7 +36,7 @@ public class StaffLangConverterTests
     [Test]
     public void Convert_NullValues_ReturnsError()
     {
-        object? result = Converter.Convert(null!, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(null!, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("ERROR"));
     }
@@ -46,7 +46,7 @@ public class StaffLangConverterTests
     {
         List<object?> values = [];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("ERROR"));
     }
@@ -56,7 +56,7 @@ public class StaffLangConverterTests
     {
         List<object?> values = [CreateStaff()];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("ERROR"));
     }
@@ -66,7 +66,7 @@ public class StaffLangConverterTests
     {
         List<object?> values = ["not a dict", TsundokuLanguage.Romaji];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("ERROR"));
     }
@@ -77,7 +77,7 @@ public class StaffLangConverterTests
         Dictionary<TsundokuLanguage, string> staff = CreateStaff("Oda Eiichiro");
         List<object?> values = [staff, TsundokuLanguage.Romaji];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Oda Eiichiro"));
     }
@@ -88,7 +88,7 @@ public class StaffLangConverterTests
         Dictionary<TsundokuLanguage, string> staff = CreateStaff("Oda Eiichiro", english: "Eiichiro Oda");
         List<object?> values = [staff, TsundokuLanguage.English];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Eiichiro Oda"));
     }
@@ -99,7 +99,7 @@ public class StaffLangConverterTests
         Dictionary<TsundokuLanguage, string> staff = CreateStaff("Oda Eiichiro");
         List<object?> values = [staff, TsundokuLanguage.Japanese];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Oda Eiichiro"));
     }
@@ -110,7 +110,7 @@ public class StaffLangConverterTests
         Dictionary<TsundokuLanguage, string> staff = CreateStaff("Kishimoto Masashi");
         List<object?> values = [staff, "Romaji"];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Kishimoto Masashi"));
     }
@@ -121,7 +121,7 @@ public class StaffLangConverterTests
         Dictionary<TsundokuLanguage, string> staff = CreateStaff("Kishimoto Masashi", english: "Masashi Kishimoto");
         List<object?> values = [staff, "English"];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Masashi Kishimoto"));
     }
@@ -132,7 +132,7 @@ public class StaffLangConverterTests
         Dictionary<TsundokuLanguage, string> staff = CreateStaff("Toriyama Akira");
         List<object?> values = [staff, "Japanese"];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Toriyama Akira"));
     }
@@ -146,7 +146,7 @@ public class StaffLangConverterTests
         };
         List<object?> values = [staff, TsundokuLanguage.Romaji];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("ERROR"));
     }
@@ -160,7 +160,7 @@ public class StaffLangConverterTests
         };
         List<object?> values = [staff, TsundokuLanguage.Romaji];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("ERROR"));
     }
@@ -171,7 +171,7 @@ public class StaffLangConverterTests
         Dictionary<TsundokuLanguage, string> staff = CreateStaff("Default Name");
         List<object?> values = [staff, null];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Default Name"));
     }
@@ -182,7 +182,7 @@ public class StaffLangConverterTests
         Dictionary<TsundokuLanguage, string> staff = CreateStaff("Name");
         List<object?> values = [staff, 42];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("ERROR"));
     }
@@ -197,7 +197,7 @@ public class StaffLangConverterTests
         };
         List<object?> values = [staff, TsundokuLanguage.English];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("English Author"));
     }
@@ -212,7 +212,7 @@ public class StaffLangConverterTests
         };
         List<object?> values = [staff, TsundokuLanguage.English];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Romaji Fallback"));
     }
@@ -221,6 +221,6 @@ public class StaffLangConverterTests
     public void ConvertBack_ThrowsNotSupportedException()
     {
         Assert.Throws<NotSupportedException>(() =>
-            Converter.ConvertBack(null, [typeof(string)], null, CultureInfo.InvariantCulture));
+            _converter.ConvertBack(null, [typeof(string)], null, CultureInfo.InvariantCulture));
     }
 }

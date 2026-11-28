@@ -1,0 +1,150 @@
+<!-- Shared look for the Compact, Covers, List, and Shelf view items, matching the Standard card:
+     the selection check badge and lit border, the favorite star badge, and the complete trophy. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia">
+
+  <!-- Item frame: lifts on hover, border lights up when selected -->
+  <Style Selector="Border.series-item">
+    <Setter Property="BorderBrush" Value="{DynamicResource TsundokuSeriesCardBorderColor}"/>
+    <Setter Property="RenderTransform" Value="translate(0px, 0px)"/>
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="CubicEaseOut"/>
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Border.series-item:pointerover">
+    <Setter Property="RenderTransform" Value="translate(0px, -4px)"/>
+  </Style>
+  <Style Selector="Border.series-item.selected">
+    <Setter Property="BorderBrush" Value="{DynamicResource TsundokuSeriesProgressBarColor}"/>
+  </Style>
+
+  <!-- Round badges on covers -->
+  <Style Selector="Border.badge">
+    <Setter Property="Width" Value="26"/>
+    <Setter Property="Height" Value="26"/>
+    <Setter Property="CornerRadius" Value="13"/>
+    <Setter Property="BoxShadow" Value="0 2 6 0 #99000000"/>
+    <Setter Property="IsHitTestVisible" Value="False"/>
+  </Style>
+  <Style Selector="Border.badge > i|Icon">
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="HorizontalAlignment" Value="Center"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Border.badge.small">
+    <Setter Property="Width" Value="21"/>
+    <Setter Property="Height" Value="21"/>
+    <Setter Property="CornerRadius" Value="11"/>
+  </Style>
+  <Style Selector="Border.badge.small > i|Icon">
+    <Setter Property="FontSize" Value="10"/>
+  </Style>
+  <Style Selector="Border.badge.selection">
+    <Setter Property="Background" Value="{DynamicResource TsundokuSeriesProgressBarColor}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource TsundokuMenuBGColor}"/>
+    <Setter Property="BorderThickness" Value="2"/>
+  </Style>
+  <Style Selector="Border.badge.selection > i|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuBGColor}"/>
+  </Style>
+  <Style Selector="Border.badge.favorite, Border.badge.complete">
+    <Setter Property="Background" Value="{DynamicResource TsundokuMenuBGColor}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource TsundokuMenuButtonBorderColor}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="IsHitTestVisible" Value="True"/>
+  </Style>
+  <Style Selector="Border.badge.favorite > i|Icon, Border.badge.complete > i|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+  </Style>
+  <Style Selector="Border.badge.complete > i|Icon">
+    <Setter Property="FontSize" Value="11"/>
+  </Style>
+
+  <!-- Text -->
+  <Style Selector="TextBlock.item-title">
+    <Setter Property="FontWeight" Value="ExtraBold"/>
+    <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesCardTitleColor}"/>
+    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="TextBlock.item-staff">
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesCardStaffColor}"/>
+    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="TextBlock.item-publisher">
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesCardPublisherColor}"/>
+    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Border.tag">
+    <Setter Property="Background" Value="{DynamicResource TsundokuStatusAndBookTypeBGColor}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource TsundokuStatusAndBookTypeBorderColor}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="5"/>
+    <Setter Property="Padding" Value="6,1"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="HorizontalAlignment" Value="Left"/>
+  </Style>
+  <Style Selector="Border.tag > TextBlock">
+    <Setter Property="FontSize" Value="10"/>
+    <Setter Property="FontWeight" Value="ExtraBold"/>
+    <Setter Property="Foreground" Value="{DynamicResource TsundokuStatusAndBookTypeTextColor}"/>
+  </Style>
+  <Style Selector="TextBlock.count-main">
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontWeight" Value="ExtraBold"/>
+    <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesCardDescColor}"/>
+    <Setter Property="VerticalAlignment" Value="Bottom"/>
+  </Style>
+  <Style Selector="TextBlock.count-beyond">
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="FontWeight" Value="ExtraBold"/>
+    <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesSpecialVolumeColor}"/>
+    <Setter Property="VerticalAlignment" Value="Top"/>
+  </Style>
+  <Style Selector="TextBlock.count-suffix">
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="Opacity" Value="0.65"/>
+    <Setter Property="Margin" Value="2,0,0,0"/>
+    <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesCardDescColor}"/>
+    <Setter Property="VerticalAlignment" Value="Bottom"/>
+  </Style>
+  <Style Selector="i|Icon.complete-inline">
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="Margin" Value="0,0,4,2"/>
+    <Setter Property="VerticalAlignment" Value="Bottom"/>
+    <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesCardDescColor}"/>
+  </Style>
+
+  <!-- Small round icon buttons (edit, volumes owned) -->
+  <Style Selector="Button.item-action">
+    <Setter Property="Width" Value="24"/>
+    <Setter Property="Height" Value="24"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="CornerRadius" Value="12"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Background" Value="{DynamicResource TsundokuSeriesCardButtonBGColor}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource TsundokuSeriesCardButtonBorderColor}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesButtonIconColor}"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button.item-action > i|Icon">
+    <Setter Property="FontSize" Value="11"/>
+  </Style>
+  <Style Selector="Button.item-action:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TsundokuSeriesCardButtonBGHoverColor}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource TsundokuSeriesCardButtonBorderHoverColor}"/>
+    <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesButtonIconHoverColor}"/>
+  </Style>
+</Styles>

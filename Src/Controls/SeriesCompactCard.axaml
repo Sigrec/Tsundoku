@@ -1,0 +1,90 @@
+<controls:SeriesItemControl
+    x:Class="Tsundoku.Controls.SeriesCompactCard"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m="clr-namespace:Tsundoku.Models;assembly=Tsundoku"
+    xmlns:cv="clr-namespace:Tsundoku.Converters;assembly=Tsundoku"
+    xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+    xmlns:controls="clr-namespace:Tsundoku.Controls"
+    x:Name="Root"
+    x:DataType="m:Series">
+  <controls:SeriesItemControl.Resources>
+    <cv:TitleLangConverter x:Key="ConvertTitle"/>
+    <cv:StaffLangConverter x:Key="ConvertStaff"/>
+  </controls:SeriesItemControl.Resources>
+  <controls:SeriesItemControl.Styles>
+    <StyleInclude Source="avares://Tsundoku/Styles/SeriesItemStyles.axaml"/>
+  </controls:SeriesItemControl.Styles>
+
+  <Border Classes="series-item"
+          Classes.selected="{CompiledBinding IsSelected}"
+          Width="{x:Static m:Constants.COMPACT_CARD_WIDTH}"
+          Height="{x:Static m:Constants.COMPACT_CARD_HEIGHT}"
+          Background="{DynamicResource TsundokuSeriesCardBGColor}"
+          BorderThickness="2"
+          CornerRadius="12"
+          ClipToBounds="True">
+    <Grid ColumnDefinitions="88,*">
+      <!-- Cover -->
+      <Panel Background="{DynamicResource TsundokuSeriesCoverBGColor}" Cursor="Hand" PointerPressed="OpenSiteLink" ToolTip.Tip="Open series page">
+        <Image Source="{CompiledBinding CoverBitMap}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+        <i:Icon Value="fa7-solid fa7-book" FontSize="22" Opacity="0.4"
+                Foreground="{DynamicResource TsundokuSeriesCardTitleColor}"
+                IsVisible="{CompiledBinding CoverBitMap, Converter={x:Static ObjectConverters.IsNull}}"/>
+        <Border Classes="badge selection small" IsVisible="{CompiledBinding IsSelected}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5">
+          <i:Icon Value="fa7-solid fa7-check"/>
+        </Border>
+        <Border Classes="badge favorite small" IsVisible="{CompiledBinding IsFavorite}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="5" ToolTip.Tip="Favorite">
+          <i:Icon Value="fa7-solid fa7-star"/>
+        </Border>
+      </Panel>
+
+      <!-- Details -->
+      <Grid Grid.Column="1" Margin="10,8,10,8" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="item-title" FontSize="14" Cursor="Hand" PointerPressed="CopyTitle" ToolTip.Tip="Click to copy the title">
+            <TextBlock.Text>
+              <MultiBinding Converter="{StaticResource ConvertTitle}" Mode="OneWay">
+                <Binding Path="Titles"/>
+                <Binding Path="Language" ElementName="Root"/>
+              </MultiBinding>
+            </TextBlock.Text>
+          </TextBlock>
+          <Button Grid.Column="1" Classes="item-action" Margin="6,0,0,0" Click="OpenEdit" ToolTip.Tip="Edit Series">
+            <i:Icon Value="fa7-solid fa7-pen"/>
+          </Button>
+        </Grid>
+        <TextBlock Grid.Row="1" Classes="item-staff">
+          <TextBlock.Text>
+            <MultiBinding Converter="{StaticResource ConvertStaff}" Mode="OneWay">
+              <Binding Path="Staff"/>
+              <Binding Path="Language" ElementName="Root"/>
+            </MultiBinding>
+          </TextBlock.Text>
+        </TextBlock>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="5" Margin="0,6,0,0">
+          <Border Classes="tag"><TextBlock Text="{CompiledBinding Format}"/></Border>
+          <Border Classes="tag"><TextBlock Text="{CompiledBinding Status}"/></Border>
+        </StackPanel>
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="3">
+          <i:Icon Value="fa7-solid fa7-trophy" Classes="complete-inline" IsVisible="{CompiledBinding IsComplete}" ToolTip.Tip="Complete"/>
+          <TextBlock Classes="count-main" Text="{CompiledBinding MainCountText}"/>
+          <TextBlock Classes="count-beyond" Text="{CompiledBinding BeyondMainText}" IsVisible="{CompiledBinding BeyondMainText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          <TextBlock Classes="count-suffix" Text="{CompiledBinding CountSuffixText}" IsVisible="{CompiledBinding CountSuffixText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        </StackPanel>
+        <Panel Grid.Row="5" Margin="0,4,0,0" Cursor="Hand" PointerPressed="OpenVolumesOwnedFromStrip" ToolTip.Tip="Click to mark which volumes you own">
+          <controls:VolumeStrip Height="16"
+                                OwnedVolumes="{CompiledBinding OwnedVolumes}"
+                                SpecialVolumes="{CompiledBinding SpecialVolumes}"
+                                ExtraVolumes="{CompiledBinding ExtraVolumes}"
+                                MaxVolumeCount="{CompiledBinding MaxVolumeCount}"
+                                Track="{DynamicResource TsundokuSeriesProgressBarBGColor}"
+                                Fill="{DynamicResource TsundokuSeriesProgressBarColor}"
+                                Outline="{DynamicResource TsundokuSeriesProgressBarBorderColor}"
+                                SpecialFill="{DynamicResource TsundokuSeriesSpecialVolumeColor}"
+                                MissingFill="#E0605A"/>
+        </Panel>
+      </Grid>
+    </Grid>
+  </Border>
+</controls:SeriesItemControl>

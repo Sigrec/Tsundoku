@@ -1,6 +1,4 @@
 using CsvHelper;
-using CsvHelper.Configuration;
-using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Web;
 using static Tsundoku.Models.Enums.SeriesFormatModel;
@@ -9,7 +7,7 @@ namespace Tsundoku.Helpers;
 
 public static partial class GoodreadsParser
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     [GeneratedRegex(@"(?:(?=, Vol)|:|Omnibus|Deluxe|Vol\.|Volume|(?<!By.*) -|Manga|, Tome|Tome|Shonan|, Master Edition|Black Edition|\[.*\]|\d{1,3} by|Box Set|\s*\d+\s*$|Complete Box Set|Perfect Collection|\(.*\)).*", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
     private static partial Regex TitleCleanRegex();
@@ -22,41 +20,31 @@ public static partial class GoodreadsParser
 
     public static async Task<Dictionary<(string Title, SeriesFormat Format, string Publisher, decimal Rating), uint>?> ExtractUniqueTitles(string[]? csvFilePaths = null)
     {
-        LOGGER.Info("Attempting to parse Libib csv files...");
+        _logger.Info("Attempting to parse Libib csv files...");
         if (csvFilePaths is null)
         {
-            LOGGER.Warn("User tried to import non existent file paths");
+            _logger.Warn("User tried to import non existent file paths");
             return null;
         }
 
-        Dictionary<(string Title, SeriesFormat Format, string Publisher, decimal Rating), uint> result = new(new TitleFormatComparer());
+        Dictionary<(string Title, SeriesFormat Format, string Publisher, decimal Rating), uint> result = [with(new TitleFormatComparer())];
         List<(string Title, SeriesFormat Format)> seenTitles = [];
         await Task.Run(() =>
         {
             foreach (string path in csvFilePaths)
             {
-                using StreamReader reader = new(path);
-                CsvConfiguration config = new(CultureInfo.InvariantCulture)
-                {
-                    HeaderValidated = null,
-                    MissingFieldFound = null,
-                    TrimOptions = TrimOptions.Trim,
-                    DetectColumnCountChanges = false,
-                    BadDataFound = null
-                };
-
-                using CsvReader csv = new(reader, config);
-                if (csv.Read()) csv.ReadHeader(); // Read the first row (which should be the header)
-                else
+                using CsvReader csv = CsvReader.FromFile(path, new CsvReaderOptions { TrimWhitespace = true });
+                csv.ReadHeader();
+                if (csv.Headers.Count == 0)
                 {
                     // If the file is empty (no rows at all), skip to the next file
-                    LOGGER.Warn("User imported csv file {File} is empty", path);
+                    _logger.Warn("User imported csv file {File} is empty", path);
                     continue;
                 }
 
                 while (csv.Read())
                 {
-                    string? rawTitle = csv.GetField("Title");
+                    string? rawTitle = csv.GetOptionalField("Title");
                     if (string.IsNullOrWhiteSpace(rawTitle)) continue;
 
                     string binding = csv.ParseCsvString("Binding", string.Empty);
@@ -135,7 +123,7 @@ public static partial class GoodreadsParser
 
         if (result.Count == 0)
         {
-            LOGGER.Warn("User tried to import goodreads data from file(s) [{Files}] but none was returned from parse", string.Join(',', csvFilePaths));
+            _logger.Warn("User tried to import goodreads data from file(s) [{Files}] but none was returned from parse", string.Join(',', csvFilePaths));
             return null;
         }
 

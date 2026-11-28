@@ -215,12 +215,12 @@ public interface IUserService : IDisposable
 /// </summary>
 public sealed partial class UserService : ReactiveObject, IUserService, IDisposable
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     // Default user values
     private const string DefaultUserName = "UserName";
     private const string DefaultThemeName = "Default";
-    private const string DefaultCollectionDisplay = "Card";
+    private const string DefaultCollectionDisplay = nameof(Models.Enums.CardViewMode.Standard);
     private const string DefaultCurrencySymbol = "$";
     private const string DefaultCurrencyFormat = "$0.00";
     private readonly BehaviorSubject<User?> _userSubject = new(null);
@@ -235,7 +235,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
 
     private readonly Dictionary<Guid, int> _coverRefCounts = [];
     private readonly HashSet<Guid> _coversLoading = [];
-    private readonly object _coverRefLock = new();
+    private readonly Lock _coverRefLock = new();
     private readonly SourceCache<TsundokuTheme, string> _savedThemesSourceCache = new(t => t.ThemeName);
     public IObservable<IChangeSet<TsundokuTheme, string>> SavedThemeChanges => _savedThemesSourceCache.Connect();
 
@@ -278,12 +278,12 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
                     User user = _userSubject.Value!;
                     if (theme is not null)
                     {
-                        LOGGER.Warn("MainTheme '{MainThemeName}' not found, defaulted to '{ThemeName}'.", mainThemeName, theme.ThemeName);
+                        _logger.Warn("MainTheme '{MainThemeName}' not found, defaulted to '{ThemeName}'.", mainThemeName, theme.ThemeName);
                     }
                     else
                     {
                         theme = TsundokuTheme.DEFAULT_THEME;
-                        LOGGER.Warn("No themes available to fallback to, adding default theme");
+                        _logger.Warn("No themes available to fallback to, adding default theme");
                     }
 
                     user.MainTheme = theme.ThemeName;
@@ -295,7 +295,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
                 }
 
                 _currentThemeSubject.OnNext(theme);
-                LOGGER.Info("Set Theme to '{ThemeName}'", theme?.ThemeName ?? "null");
+                _logger.Info("Set Theme to '{ThemeName}'", theme?.ThemeName ?? "null");
             })
             .DisposeWith(_disposables);
 
@@ -325,7 +325,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
 
     public async Task LoadUserDataAsync()
     {
-        LOGGER.Info("Attempting to load user data...");
+        _logger.Info("Attempting to load user data...");
         string userDataFilePath = AppFileHelper.GetUserDataJsonPath();
 
         if (!File.Exists(userDataFilePath))
@@ -335,7 +335,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             RefreshSourceCache(defaultUser);
             _userSubject.OnNext(defaultUser);
             PurgeExpiredTrash();
-            LOGGER.Info("Finished Loading \"{UserName}'s\" Data!", defaultUser.UserName);
+            _logger.Info("Finished Loading \"{UserName}'s\" Data!", defaultUser.UserName);
             return;
         }
 
@@ -344,7 +344,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         FileInfo fileInfo = new(userDataFilePath);
         if (fileInfo.Length == 0)
         {
-            LOGGER.Debug("Json is Empty Creating Default User");
+            _logger.Debug("Json is Empty Creating Default User");
             loadedUser = CreateDefaultUser();
         }
         else
@@ -364,22 +364,22 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
                 }
                 else
                 {
-                    LOGGER.Debug("Json is Malformed Creating Default User");
+                    _logger.Debug("Json is Malformed Creating Default User");
                     loadedUser = CreateDefaultUser();
                 }
             }
             catch (JsonException ex)
             {
-                LOGGER.Error(ex, "UserData.json is corrupted, backing up and creating default user");
+                _logger.Error(ex, "UserData.json is corrupted, backing up and creating default user");
                 try
                 {
                     string backupPath = userDataFilePath + ".corrupted";
                     File.Move(userDataFilePath, backupPath, true);
-                    LOGGER.Info("Corrupted file backed up to {BackupPath}", backupPath);
+                    _logger.Info("Corrupted file backed up to {BackupPath}", backupPath);
                 }
                 catch (Exception backupEx)
                 {
-                    LOGGER.Warn(backupEx, "Failed to backup corrupted UserData.json");
+                    _logger.Warn(backupEx, "Failed to backup corrupted UserData.json");
                 }
                 loadedUser = CreateDefaultUser();
             }
@@ -392,7 +392,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         {
             SaveUserData();
         }
-        LOGGER.Info("Finished Loading \"{UserName}'s\" Data!", loadedUser.UserName);
+        _logger.Info("Finished Loading \"{UserName}'s\" Data!", loadedUser.UserName);
     }
 
     public async Task RepairUserDataAsync()
@@ -400,7 +400,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         string userDataFilePath = AppFileHelper.GetUserDataJsonPath();
         if (!File.Exists(userDataFilePath))
         {
-            LOGGER.Warn("No UserData.json found to repair");
+            _logger.Warn("No UserData.json found to repair");
             return;
         }
 
@@ -414,21 +414,21 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
 
             if (userData is null)
             {
-                LOGGER.Warn("UserData.json is malformed, cannot repair");
+                _logger.Warn("UserData.json is malformed, cannot repair");
                 return;
             }
 
             // Force re-run of all migrations in the current major version (e.g., 6.0 → 6.x)
             double currentMajor = Math.Floor(ViewModelBase.SCHEMA_VERSION);
             userData[nameof(User.DataVersion)] = currentMajor - 0.1;
-            LOGGER.Info("Forcing re-run of all v{Major}.x schema migrations", currentMajor);
+            _logger.Info("Forcing re-run of all v{Major}.x schema migrations", currentMajor);
 
             User.UpdateSchemaVersion(userData, false);
             await LoadUserDataAsync();
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to repair user data");
+            _logger.Error(ex, "Failed to repair user data");
         }
     }
 
@@ -486,7 +486,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
                     continue; // File is fine; bitmap will be loaded on demand.
                 }
 
-                LOGGER.Debug("'.png' Extension file not found for {title} or File Does Not Exist, Searching for Another Valid File...", curSeries.Titles[TsundokuLanguage.Romaji]);
+                _logger.Debug("'.png' Extension file not found for {title} or File Does Not Exist, Searching for Another Valid File...", curSeries.Titles[TsundokuLanguage.Romaji]);
                 if (coverFiles.TryGetValue(baseName, out string? fallbackPath))
                 {
                     string targetPngPath = Path.ChangeExtension(fallbackPath, ".png");
@@ -499,7 +499,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
                     }
                     catch (Exception ex)
                     {
-                        LOGGER.Warn(ex, "Failed to rename fallback cover {Fallback} to {Target}", fallbackPath, targetPngPath);
+                        _logger.Warn(ex, "Failed to rename fallback cover {Fallback} to {Target}", fallbackPath, targetPngPath);
                     }
 
                     if (!hasPngExtension)
@@ -513,7 +513,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
                     {
                         curSeries.Cover = Path.ChangeExtension(curSeries.Cover, ".png");
                     }
-                    LOGGER.Warn("{name} {format} Series cover image {image} does not exist", curSeries.Titles[TsundokuLanguage.Romaji], curSeries.Format, curSeries.Cover);
+                    _logger.Warn("{name} {format} Series cover image {image} does not exist", curSeries.Titles[TsundokuLanguage.Romaji], curSeries.Format, curSeries.Cover);
                 }
             }
 
@@ -526,7 +526,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             // (prevents wiping all covers when loading a corrupted/empty user file)
             if (covers.Count == 0)
             {
-                LOGGER.Warn("Collection is empty — skipping orphaned cover cleanup to prevent data loss");
+                _logger.Warn("Collection is empty — skipping orphaned cover cleanup to prevent data loss");
                 return;
             }
 
@@ -541,7 +541,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             }
         });
 
-        LOGGER.Info("Cover file sync complete (lazy load enabled)");
+        _logger.Info("Cover file sync complete (lazy load enabled)");
     }
 
     private static Bitmap GenerateCoverBitmap(Series series, string fullCoverPath, bool isPngExtension)
@@ -554,7 +554,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         if (!isPngExtension || decoded.PixelSize.Width != targetWidth)
         {
             decoded.Save(savePath, PngBitmapEncoderOptions.Default);
-            LOGGER.Debug("Saved {Title} cover at {Width}px to {Path}", series.Titles[TsundokuLanguage.Romaji], decoded.PixelSize.Width, savePath);
+            _logger.Debug("Saved {Title} cover at {Width}px to {Path}", series.Titles[TsundokuLanguage.Romaji], decoded.PixelSize.Width, savePath);
         }
         return decoded;
     }
@@ -606,7 +606,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
 
     private static User CreateDefaultUser()
     {
-        LOGGER.Info("Creating New User");
+        _logger.Info("Creating New User");
         User user = new(
                     DefaultUserName,
                     TsundokuLanguage.Romaji,
@@ -641,7 +641,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
 
             if (uploadedUserData is null)
             {
-                LOGGER.Warn("File '{}' could not be parsed it is Malformed", filePath);
+                _logger.Warn("File '{}' could not be parsed it is Malformed", filePath);
                 return;
             }
 
@@ -651,7 +651,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             User? newUser = uploadedUserData.Deserialize(UserModelContext.Default.User);
             if (newUser is null)
             {
-                LOGGER.Warn("Deserialization returned null User from file '{}'.", filePath);
+                _logger.Warn("Deserialization returned null User from file '{}'.", filePath);
                 return;
             }
 
@@ -672,7 +672,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
                 // 1. Validate that the source of new content exists
                 if (!File.Exists(filePath))
                 {
-                    LOGGER.Error("ImportUserData failed: Temporary source file with new content not found. File path: {filePath}", filePath);
+                    _logger.Error("ImportUserData failed: Temporary source file with new content not found. File path: {filePath}", filePath);
                     return; // Or throw an exception, as you can't proceed without the new data
                 }
 
@@ -683,12 +683,12 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
                     {
                         // Copy the original file to the backup location. Overwrite if backup already exists.
                         File.Copy(originalUserDataPath, backupOfOriginalPath, true);
-                        LOGGER.Info("Successfully backed up original user data. Original path: {originalPath}, Backup path: {backupPath}", originalUserDataPath, backupOfOriginalPath);
+                        _logger.Info("Successfully backed up original user data. Original path: {originalPath}, Backup path: {backupPath}", originalUserDataPath, backupOfOriginalPath);
                     }
                     catch (Exception ex)
                     {
                         // Log as an Error because backup failure is now critical
-                        LOGGER.Error(ex, "CRITICAL: Failed to create backup of original user data. Import operation aborted. Original path: {originalPath}, Backup path: {backupPath}. Error: {errorMessage}", originalUserDataPath, backupOfOriginalPath, ex.Message);
+                        _logger.Error(ex, "CRITICAL: Failed to create backup of original user data. Import operation aborted. Original path: {originalPath}, Backup path: {backupPath}. Error: {errorMessage}", originalUserDataPath, backupOfOriginalPath, ex.Message);
                         // Re-throw the exception to ensure the outer catch block handles it and stops the import.
                         throw;
                     }
@@ -696,38 +696,38 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
                 else
                 {
                     // If original file doesn't exist, no backup is made, but it's not a failure condition for backup itself.
-                    LOGGER.Info("Original user data file not found. Path: {originalPath}. No backup created before importing new data.", originalUserDataPath);
+                    _logger.Info("Original user data file not found. Path: {originalPath}. No backup created before importing new data.", originalUserDataPath);
                 }
 
                 // 3. Write the new content to the original destination path (this will overwrite the old file)
                 File.Copy(filePath, originalUserDataPath, true); // 'true' means overwrite the destination file
-                LOGGER.Info("Successfully imported new user data. Source path: {sourcePath}, Destination path: {destinationPath}", filePath, originalUserDataPath);
+                _logger.Info("Successfully imported new user data. Source path: {sourcePath}, Destination path: {destinationPath}", filePath, originalUserDataPath);
 
                 // 4. Optionally, delete the temporary source file once it's no longer needed
                 try
                 {
                     File.Delete(filePath);
-                    LOGGER.Debug("Deleted temporary user data file. Path: {filePath}", filePath);
+                    _logger.Debug("Deleted temporary user data file. Path: {filePath}", filePath);
                 }
                 catch (Exception ex)
                 {
-                    LOGGER.Warn(ex, "Failed to delete temporary user data file. File path: {filePath}. Error: {errorMessage}", filePath, ex.Message);
+                    _logger.Warn(ex, "Failed to delete temporary user data file. File path: {filePath}. Error: {errorMessage}", filePath, ex.Message);
                 }
             }
             catch (IOException ex)
             {
                 // This catch block will handle if the File.Copy(new, original, true) fails due to locking,
                 // or if the initial backup copy failed and was re-thrown.
-                LOGGER.Error(ex, "IOException during user data import. The destination file might be locked by another process. Destination path: {destinationPath}. Error: {errorMessage}", originalUserDataPath, ex.Message);
+                _logger.Error(ex, "IOException during user data import. The destination file might be locked by another process. Destination path: {destinationPath}. Error: {errorMessage}", originalUserDataPath, ex.Message);
                 // You might want to attempt to restore from backup here if this copy failed and backup was successful
             }
             catch (UnauthorizedAccessException ex)
             {
-                LOGGER.Error(ex, "Permission error during user data import. Ensure the application has write access to the destination path. Destination path: {destinationPath}. Error: {errorMessage}", originalUserDataPath, ex.Message);
+                _logger.Error(ex, "Permission error during user data import. Ensure the application has write access to the destination path. Destination path: {destinationPath}. Error: {errorMessage}", originalUserDataPath, ex.Message);
             }
             catch (Exception ex)
             {
-                LOGGER.Error(ex, "An unexpected error occurred during user data import. Error: {errorMessage}", ex.Message);
+                _logger.Error(ex, "An unexpected error occurred during user data import. Error: {errorMessage}", ex.Message);
             }
 
             // Push to reactive stream
@@ -736,15 +736,15 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             PurgeExpiredTrash();
             SaveUserData();
 
-            LOGGER.Info("Successfully imported user data from '{}'. Backup created as '{}'.", filePath, backupFileName);
+            _logger.Info("Successfully imported user data from '{}'. Backup created as '{}'.", filePath, backupFileName);
         }
         catch (JsonException ex)
         {
-            LOGGER.Error(ex, "File '{}' is not valid JSON.", filePath);
+            _logger.Error(ex, "File '{}' is not valid JSON.", filePath);
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Unexpected error during ImportUserData from '{}'.", filePath);
+            _logger.Error(ex, "Unexpected error during ImportUserData from '{}'.", filePath);
         }
     }
 
@@ -809,7 +809,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             }
             catch (Exception ex)
             {
-                LOGGER.Warn(ex, "Failed to load cover for {Path}", fullCoverPath);
+                _logger.Warn(ex, "Failed to load cover for {Path}", fullCoverPath);
             }
 
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -879,7 +879,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         User user = _userSubject.Value!;
         updateAction(user);
         _userSubject.OnNext(user);
-        LOGGER.Trace("User properties updated for: {UserName}", user.UserName);
+        _logger.Trace("User properties updated for: {UserName}", user.UserName);
     }
 
     public User? GetCurrentUserSnapshot() => _userSubject.Value;
@@ -918,16 +918,16 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         if (user is null) return;
 
         string userDataFullPath = AppFileHelper.GetUserDataJsonPath();
-        LOGGER.Info("Saving \"{UserName}'s\" Collection Data to {Path}", user.UserName, userDataFullPath);
+        _logger.Info("Saving \"{UserName}'s\" Collection Data to {Path}", user.UserName, userDataFullPath);
 
         try
         {
             WriteUserFile(user, userDataFullPath);
-            LOGGER.Debug("Successfully saved user data to: {Path}", userDataFullPath);
+            _logger.Debug("Successfully saved user data to: {Path}", userDataFullPath);
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to save user data to {Path}.", userDataFullPath);
+            _logger.Error(ex, "Failed to save user data to {Path}.", userDataFullPath);
         }
     }
 
@@ -941,16 +941,16 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         if (user is null) return;
 
         string backupPath = AppFileHelper.GetFilePath("UserData_Backup.json");
-        LOGGER.Info("Saving backup of \"{UserName}'s\" Collection Data to {Path}", user.UserName, backupPath);
+        _logger.Info("Saving backup of \"{UserName}'s\" Collection Data to {Path}", user.UserName, backupPath);
 
         try
         {
             WriteUserFile(user, backupPath);
-            LOGGER.Debug("Successfully saved backup user data to: {Path}", backupPath);
+            _logger.Debug("Successfully saved backup user data to: {Path}", backupPath);
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to save backup user data to {Path}.", backupPath);
+            _logger.Error(ex, "Failed to save backup user data to {Path}.", backupPath);
         }
     }
 
@@ -982,7 +982,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
 
             if (customDuplicateExists)
             {
-                LOGGER.Warn("A duplicate series (based on Romaji, & Japanese Titles + Format) already exists in the collection. Skipping add for {SeriesTitle}.", series.Titles.GetValueOrDefault(TsundokuLanguage.Romaji, "Unknown Title"));
+                _logger.Warn("A duplicate series (based on Romaji, & Japanese Titles + Format) already exists in the collection. Skipping add for {SeriesTitle}.", series.Titles.GetValueOrDefault(TsundokuLanguage.Romaji, "Unknown Title"));
                 series.Dispose();
                 return false;
             }
@@ -992,7 +992,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
 
         UpdateUser(user => user.UserCollection.Add(series));
 
-        LOGGER.Debug("Added {series} ({id}) to Collection", FormatSeriesDisplayName(series), series.Id);
+        _logger.Debug("Added {series} ({id}) to Collection", FormatSeriesDisplayName(series), series.Id);
         return true;
     }
 
@@ -1000,7 +1000,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
     {
         if (refreshedSeries is null)
         {
-            LOGGER.Warn("{title} returned a null series entry on refresh", originalSeries.Titles[TsundokuLanguage.Romaji]);
+            _logger.Warn("{title} returned a null series entry on refresh", originalSeries.Titles[TsundokuLanguage.Romaji]);
             return false;
         }
 
@@ -1016,7 +1016,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
 
         UpdateUser(static _ => { });
 
-        LOGGER.Info("Refreshed {series} ({id} | CoverRefresh={CoverRefresh}) in Collection", FormatSeriesDisplayName(originalSeries), originalSeries.Id, shouldRefreshCover);
+        _logger.Info("Refreshed {series} ({id} | CoverRefresh={CoverRefresh}) in Collection", FormatSeriesDisplayName(originalSeries), originalSeries.Id, shouldRefreshCover);
 
         refreshedSeries.Dispose(deleteCover: false);
         return true;
@@ -1042,12 +1042,12 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         }
         else
         {
-            LOGGER.Warn("Series with ID {SeriesId} not found in cache before removal.", series.Id);
+            _logger.Warn("Series with ID {SeriesId} not found in cache before removal.", series.Id);
         }
 
         UpdateUser(user => user.UserCollection.Remove(series));
 
-        LOGGER.Info("Removed {series} ({id}) from Collection", FormatSeriesDisplayName(series), series.Id);
+        _logger.Info("Removed {series} ({id}) from Collection", FormatSeriesDisplayName(series), series.Id);
         series.Dispose();
     }
 
@@ -1076,7 +1076,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         series.CoverBitMap?.Dispose();
         series.CoverBitMap = null;
 
-        LOGGER.Info("Trashed {series} ({id}); auto-purge in {days} days", FormatSeriesDisplayName(series), series.Id, TrashRetentionDays);
+        _logger.Info("Trashed {series} ({id}); auto-purge in {days} days", FormatSeriesDisplayName(series), series.Id, TrashRetentionDays);
     }
 
     public void RestoreSeries(Guid seriesId)
@@ -1084,7 +1084,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         Optional<TrashedSeries> lookup = _trashSourceCache.Lookup(seriesId);
         if (!lookup.HasValue)
         {
-            LOGGER.Warn("Restore skipped: series {Id} not in trash", seriesId);
+            _logger.Warn("Restore skipped: series {Id} not in trash", seriesId);
             return;
         }
 
@@ -1101,7 +1101,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             }
         });
 
-        LOGGER.Info("Restored {series} ({id}) from trash", FormatSeriesDisplayName(series), seriesId);
+        _logger.Info("Restored {series} ({id}) from trash", FormatSeriesDisplayName(series), seriesId);
     }
 
     public void PurgeSeries(Guid seriesId)
@@ -1119,10 +1119,10 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         }
         catch (Exception ex)
         {
-            LOGGER.Warn(ex, "Failed to dispose purged series {Id}", seriesId);
+            _logger.Warn(ex, "Failed to dispose purged series {Id}", seriesId);
         }
 
-        LOGGER.Info("Purged {series} ({id}) permanently", FormatSeriesDisplayName(series), seriesId);
+        _logger.Info("Purged {series} ({id}) permanently", FormatSeriesDisplayName(series), seriesId);
     }
 
     public void EmptyTrash()
@@ -1148,7 +1148,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         {
             PurgeSeries(id);
         }
-        LOGGER.Info("Auto-purged {Count} trash entries older than {Days} days", expired.Length, TrashRetentionDays);
+        _logger.Info("Auto-purged {Count} trash entries older than {Days} days", expired.Length, TrashRetentionDays);
     }
 
     public void AddTheme(TsundokuTheme theme)
@@ -1186,7 +1186,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             {
                 // Remove the existing theme from its current position.
                 user.SavedThemes.RemoveAt(insertionIndex);
-                LOGGER.Debug("Removed existing theme '{ThemeName}' at index {Index} for update", theme.ThemeName, insertionIndex);
+                _logger.Debug("Removed existing theme '{ThemeName}' at index {Index} for update", theme.ThemeName, insertionIndex);
             }
             else
             {
@@ -1196,11 +1196,11 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             // Insert the new/updated theme at the determined sorted position.
             user.SavedThemes.Insert(insertionIndex, theme);
             user.MainTheme = theme.ThemeName;
-            LOGGER.Debug("Inserted theme '{ThemeName}' at index {Index}", theme.ThemeName, insertionIndex);
+            _logger.Debug("Inserted theme '{ThemeName}' at index {Index}", theme.ThemeName, insertionIndex);
         });
         
         // _currentThemeSubject.OnNext(theme);
-        LOGGER.Info("Added or Updated {theme} theme", theme.ThemeName);
+        _logger.Info("Added or Updated {theme} theme", theme.ThemeName);
     }
 
     public void RemoveTheme(TsundokuTheme theme)
@@ -1210,7 +1210,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
 
         if (_savedThemesSourceCache.Count <= 1)
         {
-            LOGGER.Warn("Cannot remove theme '{ThemeName}'. There must be at least one theme saved", theme.ThemeName);
+            _logger.Warn("Cannot remove theme '{ThemeName}'. There must be at least one theme saved", theme.ThemeName);
             throw new InvalidOperationException("Cannot remove the last remaining theme. There must be at least one theme saved");
         }
 
@@ -1223,22 +1223,22 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         if (newCurrentTheme is not null)
         {
             SetCurrentTheme(newCurrentTheme);
-            LOGGER.Debug("Switched current theme to '{ThemeName}' before removal", newCurrentTheme.ThemeName);
+            _logger.Debug("Switched current theme to '{ThemeName}' before removal", newCurrentTheme.ThemeName);
         }
         else
         {
-            LOGGER.Error("No other themes found to switch to after attempting to remove the current theme");
+            _logger.Error("No other themes found to switch to after attempting to remove the current theme");
         }
 
         if (_savedThemesSourceCache.Lookup(theme.ThemeName).HasValue)
         {
             _savedThemesSourceCache.Remove(theme.ThemeName);
             UpdateUser(user => user.SavedThemes.Remove(theme));
-            LOGGER.Info("Removed {theme} Theme", theme.ThemeName);
+            _logger.Info("Removed {theme} Theme", theme.ThemeName);
         }
         else
         {
-            LOGGER.Warn("Attempted to remove theme '{ThemeName}' which was not found in saved themes", theme.ThemeName);
+            _logger.Warn("Attempted to remove theme '{ThemeName}' which was not found in saved themes", theme.ThemeName);
         }
     }
 
@@ -1257,7 +1257,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         }
         else
         {
-            LOGGER.Warn("Theme '{ThemeName}' not found. Cannot remove", themeName);
+            _logger.Warn("Theme '{ThemeName}' not found. Cannot remove", themeName);
         }
     }
     
@@ -1290,14 +1290,14 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             }
         });
 
-        LOGGER.Info("Added or updated shelf '{Name}' ({Id})", shelf.Name, shelf.Id);
+        _logger.Info("Added or updated shelf '{Name}' ({Id})", shelf.Name, shelf.Id);
     }
 
     public void RemoveShelf(Guid shelfId)
     {
         if (!_savedShelvesSourceCache.Lookup(shelfId).HasValue)
         {
-            LOGGER.Warn("Shelf {Id} not found in cache; nothing to remove", shelfId);
+            _logger.Warn("Shelf {Id} not found in cache; nothing to remove", shelfId);
             return;
         }
 
@@ -1305,7 +1305,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
 
         UpdateUser(user => user.SavedShelves.RemoveAll(s => s.Id == shelfId));
 
-        LOGGER.Info("Removed shelf {Id}", shelfId);
+        _logger.Info("Removed shelf {Id}", shelfId);
     }
 
     public void RenameShelf(Guid shelfId, string newName)
@@ -1322,7 +1322,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         Optional<SavedShelf> existing = _savedShelvesSourceCache.Lookup(shelfId);
         if (!existing.HasValue)
         {
-            LOGGER.Warn("Shelf {Id} not found in cache; cannot rename", shelfId);
+            _logger.Warn("Shelf {Id} not found in cache; cannot rename", shelfId);
             return;
         }
 
@@ -1338,7 +1338,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             }
         });
 
-        LOGGER.Info("Renamed shelf {Id} → '{Name}'", shelfId, newName);
+        _logger.Info("Renamed shelf {Id} → '{Name}'", shelfId, newName);
     }
 
     public void ExportTheme(string fileName)
@@ -1357,19 +1357,19 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
     {
         if (string.IsNullOrWhiteSpace(themeFilePath))
         {
-            LOGGER.Error("Theme file path cannot be null or empty for import");
+            _logger.Error("Theme file path cannot be null or empty for import");
             throw new ArgumentNullException(nameof(themeFilePath));
         }
 
         if (!File.Exists(themeFilePath))
         {
-            LOGGER.Error("Theme file not found at {themeFilePath}", themeFilePath);
+            _logger.Error("Theme file not found at {themeFilePath}", themeFilePath);
             throw new FileNotFoundException("Theme file not found.", themeFilePath);
         }
 
         if (!themeFilePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
         {
-            LOGGER.Error("Invalid file type for theme import: {theneFilePath}. Expected a .json file.", themeFilePath);
+            _logger.Error("Invalid file type for theme import: {theneFilePath}. Expected a .json file.", themeFilePath);
             throw new ArgumentException("Only .json files can be imported as themes.", nameof(themeFilePath));
         }
 
@@ -1381,22 +1381,22 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             if (importedTheme is not null)
             {
                 AddTheme(importedTheme); // This will also set it as the current theme and persist
-                LOGGER.Info("Successfully imported and set theme '{name}' from {themeFilePath}", importedTheme.ThemeName, themeFilePath);
+                _logger.Info("Successfully imported and set theme '{name}' from {themeFilePath}", importedTheme.ThemeName, themeFilePath);
             }
             else
             {
-                LOGGER.Error("Deserialization failed for theme file: {ThemeFilePath}. The file might be corrupted or malformed.", themeFilePath);
+                _logger.Error("Deserialization failed for theme file: {ThemeFilePath}. The file might be corrupted or malformed.", themeFilePath);
                 throw new JsonException("Failed to deserialize theme file. Invalid JSON format.");
             }
         }
         catch (JsonException jEx)
         {
-            LOGGER.Error(jEx, "JSON format error when importing theme from {themeFilePath}", themeFilePath);
+            _logger.Error(jEx, "JSON format error when importing theme from {themeFilePath}", themeFilePath);
             throw new InvalidDataException("The selected file is not a valid theme JSON.", jEx);
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "An unexpected error occurred while importing theme from {themeFilePath}", themeFilePath);
+            _logger.Error(ex, "An unexpected error occurred while importing theme from {themeFilePath}", themeFilePath);
             throw; // Re-throw the exception after logging
         }
     }
@@ -1406,7 +1406,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         User? currentUser = GetCurrentUserSnapshot();
         if (currentUser is null)
         {
-            LOGGER.Warn("Attempted to update user icon, but no user is currently loaded.");
+            _logger.Warn("Attempted to update user icon, but no user is currently loaded.");
             return;
         }
         
@@ -1416,7 +1416,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
         currentUser.UserIcon = scaledIcon;
 
         _userSubject.OnNext(currentUser);
-        LOGGER.Info("Updated UserIcon.");
+        _logger.Info("Updated UserIcon.");
     }
 
     /// <summary>

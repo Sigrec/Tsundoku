@@ -15,18 +15,19 @@ namespace Tsundoku.Helpers;
 /// </summary>
 public static class AppFileHelper
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     private const string CoversFolderName = "Covers";
     private const string LogsFolderName = "Logs";
     private const string ThemesFolderName = "Themes";
     private const string ScreenshotsFolderName = "Screenshots";
+    private const string BackupsFolderName = "Backups";
 
     /// <summary>Recognized image file extensions for cover images.</summary>
-    public static readonly HashSet<string> VALID_IMAGE_EXTENSIONS = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".png", ".jpg", ".jpeg"
-    };
+    public static readonly HashSet<string> VALID_IMAGE_EXTENSIONS =
+    [
+with(StringComparer.OrdinalIgnoreCase),         ".png", ".jpg", ".jpeg"
+    ];
 
     /// <summary>
     /// Gets the full, writable path for application-specific files,
@@ -72,7 +73,7 @@ public static class AppFileHelper
 
         if (!VALID_IMAGE_EXTENSIONS.Contains(extension))
         {
-            LOGGER.Warn("Derived extension '{DerivedExtension}' from cover link '{CoverLink}' is not a recognized image format. Defaulting to '.png'.", extension, coverLink);
+            _logger.Warn("Derived extension '{DerivedExtension}' from cover link '{CoverLink}' is not a recognized image format. Defaulting to '.png'.", extension, coverLink);
         }
         extension = ".png";
 
@@ -93,7 +94,7 @@ public static class AppFileHelper
                 }
                 count++;
             }
-            LOGGER.Debug("{name} DupeIndex is Now {count}", title, dupeIndex);
+            _logger.Debug("{name} DupeIndex is Now {count}", title, dupeIndex);
         }
         else
         {
@@ -129,7 +130,7 @@ public static class AppFileHelper
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to create folder: {FolderPath}", fullFolderPath);
+            _logger.Error(ex, "Failed to create folder: {FolderPath}", fullFolderPath);
             throw;
         }
         return fullFolderPath;
@@ -160,6 +161,12 @@ public static class AppFileHelper
     public static string GetScreenshotsFolderPath() => GetFolderPath(ScreenshotsFolderName);
 
     /// <summary>
+    /// Gets the full path for the default "Backups\" subfolder.
+    /// </summary>
+    /// <returns>The full path to the Backups folder.</returns>
+    public static string GetBackupsFolderPath() => GetFolderPath(BackupsFolderName);
+
+    /// <summary>
     /// Generates a unique file path for a screenshot within the "Screenshots" subfolder.
     /// Handles invalid filename characters and appends a number if a file with the same base name already exists.
     /// </summary>
@@ -186,7 +193,7 @@ public static class AppFileHelper
         {
             count++;
             newPath = Path.Combine(screenshotsFolderPath, $"{safeBaseFileName}_{count}{extension}");
-            LOGGER.Info("Screenshot path {PotentialPath} already exists. Trying next index.", newPath);
+            _logger.Info("Screenshot path {PotentialPath} already exists. Trying next index.", newPath);
         }
 
         return newPath;
@@ -204,11 +211,11 @@ public static class AppFileHelper
             // Use the Default instance of your UserModelContext.
             string jsonString = userData.Serialize();
             File.WriteAllText(filePath, jsonString);
-            LOGGER.Info("User data successfully written to {FilePath}", filePath);
+            _logger.Info("User data successfully written to {FilePath}", filePath);
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to write user data to {FilePath}\n{ErrorMsg}", filePath, ex.Message);
+            _logger.Error(ex, "Failed to write user data to {FilePath}\n{ErrorMsg}", filePath, ex.Message);
             throw;
         }
     }
@@ -225,11 +232,11 @@ public static class AppFileHelper
         {
             string jsonString = jsonDataNode.ToJsonString(User.JSON_SERIALIZATION_OPTIONS);
             File.WriteAllText(filePath, jsonString);
-            LOGGER.Debug("JsonNode data successfully written to {FilePath}", filePath);
+            _logger.Debug("JsonNode data successfully written to {FilePath}", filePath);
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to write json user data to {FilePath}\n{ErrorMsg}", filePath, ex.Message);
+            _logger.Error(ex, "Failed to write json user data to {FilePath}\n{ErrorMsg}", filePath, ex.Message);
             throw;
         }
     }
@@ -243,30 +250,30 @@ public static class AppFileHelper
         string filePath = GetUserDataJsonPath();
         if (!File.Exists(filePath))
         {
-            LOGGER.Error("User data file not found at {FilePath}.", filePath);
+            _logger.Error("User data file not found at {FilePath}.", filePath);
             return null;
         }
 
         try
         {
-            string jsonString = File.ReadAllText(filePath);
-            User? user = JsonSerializer.Deserialize(jsonString, UserModelContext.Default.User);
+            using FileStream stream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 81920, FileOptions.SequentialScan);
+            User? user = JsonSerializer.Deserialize(stream, UserModelContext.Default.User);
 
             if (user is not null)
             {
-                LOGGER.Info("User data successfully deserialized from {FilePath} for user: {Username}", filePath, user.UserName);
+                _logger.Info("User data successfully deserialized from {FilePath} for user: {Username}", filePath, user.UserName);
             }
             else
             {
                 // This scenario might occur if the JSON content is literally "null" or an empty object that maps to null User.
-                LOGGER.Warn("Deserialization from {FilePath} completed, but resulted in a null User object. JSON content: {JsonContent}", filePath, jsonString);
+                _logger.Warn("Deserialization from {FilePath} completed, but resulted in a null User object.", filePath);
             }
 
             return user;
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to read or deserialize user data from {FilePath}", filePath);
+            _logger.Error(ex, "Failed to read or deserialize user data from {FilePath}", filePath);
             return null;
         }
     }
@@ -283,11 +290,11 @@ public static class AppFileHelper
         bool exists = File.Exists(fullPath);
         if (exists)
         {
-            LOGGER.Debug("Cover file {FileName} found at {FullPath}", fileName, fullPath);
+            _logger.Debug("Cover file {FileName} found at {FullPath}", fileName, fullPath);
         }
         else
         {
-            LOGGER.Debug("Cover file {FileName} not found at {FullPath}", fileName, fullPath);
+            _logger.Debug("Cover file {FileName} not found at {FullPath}", fileName, fullPath);
         }
         return exists;
     }
@@ -305,11 +312,11 @@ public static class AppFileHelper
 
         if (VALID_IMAGE_EXTENSIONS.Contains(extension))
         {
-            LOGGER.Trace("Cover file {FileName} has valid extension {Extension}: {FullPath}", coverFileName, extension, fullPath);
+            _logger.Trace("Cover file {FileName} has valid extension {Extension}: {FullPath}", coverFileName, extension, fullPath);
         }
         else
         {
-            LOGGER.Warn("Provided file name {FileName} has an invalid or unrecognized extension '{Extension}'", coverFileName, extension);
+            _logger.Warn("Provided file name {FileName} has an invalid or unrecognized extension '{Extension}'", coverFileName, extension);
         }
         return fullPath;
     }
@@ -330,12 +337,12 @@ public static class AppFileHelper
             string potentialPath = Path.Combine(coversFolderPath, baseFileNameWithoutExtension + ext);
             if (File.Exists(potentialPath))
             {
-                LOGGER.Debug("Found existing cover file by base name: {FullPath}", potentialPath);
+                _logger.Debug("Found existing cover file by base name: {FullPath}", potentialPath);
                 return potentialPath;
             }
         }
 
-        LOGGER.Warn("No existing cover file found for base name {BaseName} with any valid extensions.", baseFileNameWithoutExtension);
+        _logger.Warn("No existing cover file found for base name {BaseName} with any valid extensions.", baseFileNameWithoutExtension);
         return null; // No valid cover found with any known extension
     }
 
@@ -358,7 +365,7 @@ public static class AppFileHelper
     {
         if (!File.Exists(filePath))
         {
-            LOGGER.Warn("File not found, skipping deletion: {FilePath}", filePath);
+            _logger.Warn("File not found, skipping deletion: {FilePath}", filePath);
             return;
         }
 
@@ -368,7 +375,7 @@ public static class AppFileHelper
             if ((attributes & System.IO.FileAttributes.ReadOnly) == System.IO.FileAttributes.ReadOnly)
             {
                 File.SetAttributes(filePath, attributes & ~System.IO.FileAttributes.ReadOnly);
-                LOGGER.Trace("Removed ReadOnly attribute from: {FilePath}", filePath);
+                _logger.Trace("Removed ReadOnly attribute from: {FilePath}", filePath);
             }
 
             FileSystem.DeleteFile(
@@ -376,19 +383,19 @@ public static class AppFileHelper
                 UIOption.OnlyErrorDialogs,
                 RecycleOption.SendToRecycleBin);
 
-            LOGGER.Info("Sent to Recycle Bin: {FilePath}", filePath);
+            _logger.Info("Sent to Recycle Bin: {FilePath}", filePath);
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to recycle file {FilePath}, attempting permanent delete", filePath);
+            _logger.Error(ex, "Failed to recycle file {FilePath}, attempting permanent delete", filePath);
             try
             {
                 File.Delete(filePath);
-                LOGGER.Info("Permanently deleted: {FilePath}", filePath);
+                _logger.Info("Permanently deleted: {FilePath}", filePath);
             }
             catch (Exception deleteEx)
             {
-                LOGGER.Error(deleteEx, "Failed to delete file: {FilePath}", filePath);
+                _logger.Error(deleteEx, "Failed to delete file: {FilePath}", filePath);
             }
         }
     }

@@ -32,6 +32,18 @@ public static class Constants
     public const byte CARD_MARGIN = 12;
     public const double CARD_CELL_WIDTH = CARD_WIDTH + (CARD_MARGIN * 2);
     public const double CARD_CELL_HEIGHT = CARD_HEIGHT + (CARD_MARGIN * 2);
+
+    public const double COMPACT_CARD_WIDTH = 330;
+    public const double COMPACT_CARD_HEIGHT = 132;
+    public const double COMPACT_CARD_MARGIN = 8;
+    public const double COMPACT_CELL_WIDTH = COMPACT_CARD_WIDTH + (COMPACT_CARD_MARGIN * 2);
+    public const double COMPACT_CELL_HEIGHT = COMPACT_CARD_HEIGHT + (COMPACT_CARD_MARGIN * 2);
+
+    public const double COVER_CARD_MARGIN = 8;
+    public const double LIST_ROW_HEIGHT = 78;
+    public const double LIST_MAX_WIDTH = 1250;
+    public const double SHELF_BOOK_WIDTH = 100;
+    public const double SHELF_BOOK_HEIGHT = 150;
     public const ushort MENU_LENGTH = 400;
 
     #endregion

@@ -4,7 +4,6 @@ using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Media.Transformation;
 using Avalonia.Styling;
 using Microsoft.Extensions.DependencyInjection;
 using Tsundoku.Helpers;
@@ -16,7 +15,7 @@ namespace Tsundoku.Controls;
 
 public sealed partial class SeriesCardDisplay : UserControl
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     public static readonly StyledProperty<Series> SeriesProperty =
             AvaloniaProperty.Register<SeriesCardDisplay, Series>(nameof(Series));
@@ -68,25 +67,47 @@ public sealed partial class SeriesCardDisplay : UserControl
         _mainWindowViewModel = mainWindowViewModel ?? throw new ArgumentNullException(nameof(mainWindowViewModel));
         _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         InitializeComponent();
+        RenderTransform = _pulseScale;
+        CardBorder.AddHandler(PointerPressedEvent, OnCardPointerPressed, RoutingStrategies.Tunnel);
+    }
+
+    // Ctrl+click and Shift+click select cards for bulk edit. Handled on the tunnel pass so the
+    // cover's open-link, the title's copy, and the card buttons don't also fire.
+    private void OnCardPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (Series is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        {
+            _mainWindowViewModel.BulkEdit.SelectRange(Series);
+            e.Handled = true;
+        }
+        else if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            _mainWindowViewModel.BulkEdit.Toggle(Series);
+            e.Handled = true;
+        }
     }
 
     static SeriesCardDisplay() => SeriesProperty.Changed.AddClassHandler<SeriesCardDisplay>((card, e) => card.OnSeriesChanged(e));
 
     private static readonly Animation _fadeInAnimation = new()
     {
-        Duration = TimeSpan.FromMilliseconds(950),
-        Easing = new QuadraticEaseOut(),
+        Duration = TimeSpan.FromMilliseconds(220),
+        Easing = new CubicEaseOut(),
         FillMode = FillMode.Forward,
         Children =
         {
-            new KeyFrame { Cue = new Cue(0.0), Setters = { new Setter(OpacityProperty, 0.0) } },
-            new KeyFrame { Cue = new Cue(0.2), Setters = { new Setter(OpacityProperty, 0.0) } },
+            new KeyFrame { Cue = new Cue(0.0), Setters = { new Setter(OpacityProperty, 0.3) } },
             new KeyFrame { Cue = new Cue(1.0), Setters = { new Setter(OpacityProperty, 1.0) } }
         }
     };
 
     // Scrolling recycles cards in a steady stream, so only cards that change right after a
-    // quiet period (initial load, filter/sort change) get the 950ms fade in.
+    // quiet period (initial load, filter/sort change) get the short fade in.
     private const long FadeQuietMilliseconds = 250;
     private const long FadeBurstMilliseconds = 150;
     private static long _lastCardChangeMilliseconds;
@@ -123,33 +144,35 @@ public sealed partial class SeriesCardDisplay : UserControl
         _ = _fadeInAnimation.RunAsync(this, _fadeCancellation.Token);
     }
 
-    private static readonly ITransform _pulseIdentity = TransformOperations.Parse("scale(1, 1)");
-    private static readonly ITransform _pulsePeak = TransformOperations.Parse("scale(1.06, 1.06)");
+    private const double PulsePeakScale = 1.06;
+    private static readonly TimeSpan _pulseUpDuration = TimeSpan.FromMilliseconds(230);
+    private static readonly TimeSpan _pulseDownDuration = TimeSpan.FromMilliseconds(420);
 
-    private static readonly Animation _completionPulseAnimation = new()
+    // Avalonia has no animator for RenderTransform, and Animation only runs on visuals, so the
+    // pulse uses transitions on the ScaleX/ScaleY of a per-card ScaleTransform.
+    private readonly ScaleTransform _pulseScale = new(1, 1);
+    private int _pulseVersion;
+
+    private async Task PlayCompletionPulseAsync()
     {
-        Duration = TimeSpan.FromMilliseconds(650),
-        Easing = new CubicEaseOut(),
-        FillMode = FillMode.Forward,
-        Children =
-        {
-            new KeyFrame
-            {
-                Cue = new Cue(0.0),
-                Setters = { new Setter(RenderTransformProperty, _pulseIdentity) },
-            },
-            new KeyFrame
-            {
-                Cue = new Cue(0.35),
-                Setters = { new Setter(RenderTransformProperty, _pulsePeak) },
-            },
-            new KeyFrame
-            {
-                Cue = new Cue(1.0),
-                Setters = { new Setter(RenderTransformProperty, _pulseIdentity) },
-            },
-        }
-    };
+        int version = ++_pulseVersion;
+        _pulseScale.Transitions = BuildPulseTransitions(_pulseUpDuration);
+        _pulseScale.ScaleX = PulsePeakScale;
+        _pulseScale.ScaleY = PulsePeakScale;
+
+        await Task.Delay(_pulseUpDuration);
+        if (version != _pulseVersion) return;
+
+        _pulseScale.Transitions = BuildPulseTransitions(_pulseDownDuration);
+        _pulseScale.ScaleX = 1;
+        _pulseScale.ScaleY = 1;
+    }
+
+    private static Transitions BuildPulseTransitions(TimeSpan duration) =>
+    [
+        new DoubleTransition { Property = ScaleTransform.ScaleXProperty, Duration = duration, Easing = new CubicEaseOut() },
+        new DoubleTransition { Property = ScaleTransform.ScaleYProperty, Duration = duration, Easing = new CubicEaseOut() },
+    ];
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -175,26 +198,20 @@ public sealed partial class SeriesCardDisplay : UserControl
         _completionSubscription?.Dispose();
         _completionSubscription = null;
         CancelFadeIn();
-        if (ReferenceEquals(_hoveredCard, this)) _hoveredCard = null;
+        SeriesHover.Exit(this);
         _isAttached = false;
         base.OnDetachedFromVisualTree(e);
     }
 
-    // Tracks the card the pointer is currently over so window-level keyboard
-    // shortcuts (Ctrl+E / Ctrl+R) know which series to act on. Cleared on detach
-    // so a scrolled-away card can't become a stale target.
-    private static SeriesCardDisplay? _hoveredCard;
-    public static Series? HoveredSeries => _hoveredCard?.Series;
-
     protected override void OnPointerEntered(PointerEventArgs e)
     {
-        _hoveredCard = this;
+        SeriesHover.Enter(this, Series);
         base.OnPointerEntered(e);
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
     {
-        if (ReferenceEquals(_hoveredCard, this)) _hoveredCard = null;
+        SeriesHover.Exit(this);
         base.OnPointerExited(e);
     }
 
@@ -241,11 +258,11 @@ public sealed partial class SeriesCardDisplay : UserControl
 
                 try
                 {
-                    _ = _completionPulseAnimation.RunAsync(this);
+                    _ = PlayCompletionPulseAsync();
                 }
                 catch (Exception ex)
                 {
-                    LOGGER.Warn(ex, "Completion pulse animation failed on card for {SeriesId}", series.Id);
+                    _logger.Warn(ex, "Completion pulse animation failed on card for {SeriesId}", series.Id);
                 }
             });
     }
@@ -269,6 +286,29 @@ public sealed partial class SeriesCardDisplay : UserControl
                 : Series.Titles[TsundokuLanguage.Romaji];
             await ClipboardHelper.CopyToClipboardAsync(title);
         }
+    }
+
+    // Fades the bottom of a description that overflows, until it is scrolled to the end. ScrollChanged
+    // also fires when the extent changes, so a recycled card picks up its new description's length.
+    private void UpdateDescriptionFade(object? sender, ScrollChangedEventArgs e)
+    {
+        const double Tolerance = 1;
+        double extent = DescriptionScroller.Extent.Height;
+        double viewportBottom = DescriptionScroller.Offset.Y + DescriptionScroller.Viewport.Height;
+        bool hasMoreBelow = extent > DescriptionScroller.Viewport.Height + Tolerance && viewportBottom < extent - Tolerance;
+        DescriptionScroller.Classes.Set("fade-bottom", hasMoreBelow);
+    }
+
+    private async void OpenVolumesOwned(object? sender, PointerPressedEventArgs e)
+    {
+        if (Series is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed
+            || TopLevel.GetTopLevel(this) is not Window owner)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        await Views.VolumesOwnedWindow.ShowForAsync(Series, Language ?? TsundokuLanguage.Romaji, owner);
     }
 
     private void SubtractVolume(object? sender, RoutedEventArgs e) => Series?.DecrementCurVolumeCount();

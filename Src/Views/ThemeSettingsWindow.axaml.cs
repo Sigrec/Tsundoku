@@ -17,11 +17,11 @@ namespace Tsundoku.Views;
 
 public sealed partial class CollectionThemeWindow : ReactiveWindow<ThemeSettingsViewModel>
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private TsundokuTheme? BackupCurrentTheme { get; set; }
     public bool IsOpen = false;
     private bool _isInitialized = false;
-    private string CurThemeName = null!;
+    private string _curThemeName = null!;
     private readonly IPopupDialogService _popupDialogService;
     private readonly IThemeResourceService _themeResourceService;
     private readonly ColorApi _colorApi;
@@ -42,7 +42,7 @@ public sealed partial class CollectionThemeWindow : ReactiveWindow<ThemeSettings
             {
                 TsundokuTheme curTheme = ViewModel.GetCurrentTheme();
                 BackupCurrentTheme = curTheme.Cloning();
-                CurThemeName = curTheme.ThemeName;
+                _curThemeName = curTheme.ThemeName;
                 BackupCurrentTheme.ThemeName = "Backup";
                 ViewModel.OverrideCurrentTheme(BackupCurrentTheme);
                 _themeResourceService.ApplyTheme(BackupCurrentTheme);
@@ -101,7 +101,7 @@ public sealed partial class CollectionThemeWindow : ReactiveWindow<ThemeSettings
     /// </summary>
     private void ClearThemeValues(object sender, RoutedEventArgs args)
     {
-        // LOGGER.Info("MaskFull? = {}", !string.IsNullOrWhiteSpace(NewThemeName.Text) && !NewThemeName.Text.Equals("Default", StringComparison.OrdinalIgnoreCase) && MainColor1.MaskFull == true && MainColor2.MaskFull == true && TextColor1.MaskFull == true && TextColor2.MaskFull == true && AccentColor1.MaskFull == true && AccentColor2.MaskFull == true);
+        // _logger.Info("MaskFull? = {}", !string.IsNullOrWhiteSpace(NewThemeName.Text) && !NewThemeName.Text.Equals("Default", StringComparison.OrdinalIgnoreCase) && MainColor1.MaskFull == true && MainColor2.MaskFull == true && TextColor1.MaskFull == true && TextColor2.MaskFull == true && AccentColor1.MaskFull == true && AccentColor2.MaskFull == true);
         MainColor1.Clear();
         MainColor2.Clear();
         TextColor1.Clear();
@@ -139,6 +139,7 @@ public sealed partial class CollectionThemeWindow : ReactiveWindow<ThemeSettings
         BackupCurrentTheme.MenuButtonTextAndIconColor = tc1;
         BackupCurrentTheme.SeriesCardPublisherColor = tc1;
         BackupCurrentTheme.SeriesCardStaffColor = tc1;
+        BackupCurrentTheme.SeriesSpecialVolumeColor = new SolidColorBrush(tc1.Color);
 
         // TextColor2 roles
         BackupCurrentTheme.SeriesButtonIconColor = tc2;
@@ -171,7 +172,7 @@ public sealed partial class CollectionThemeWindow : ReactiveWindow<ThemeSettings
     /// </summary>
     private void GenerateThemeType1(object sender, RoutedEventArgs args)
     {
-        LOGGER.Info("Generating Theme Type 1");
+        _logger.Info("Generating Theme Type 1");
         _themeObserveDisposable?.Dispose();
 
         ApplySharedThemeColors();
@@ -187,7 +188,7 @@ public sealed partial class CollectionThemeWindow : ReactiveWindow<ThemeSettings
 
     private void GenerateThemeType2(object sender, RoutedEventArgs args)
     {
-        LOGGER.Info("Generating Theme Type 2");
+        _logger.Info("Generating Theme Type 2");
         _themeObserveDisposable?.Dispose();
 
         ApplySharedThemeColors();
@@ -244,11 +245,11 @@ public sealed partial class CollectionThemeWindow : ReactiveWindow<ThemeSettings
             AccentColor1.Text = colors[4].Hex;
             AccentColor2.Text = colors[5].Hex;
 
-            LOGGER.Info("Generated palette from Color API: {Colors}", string.Join(", ", colors.Select(c => c.Hex)));
+            _logger.Info("Generated palette from Color API: {Colors}", string.Join(", ", colors.Select(c => c.Hex)));
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to generate colors from API");
+            _logger.Error(ex, "Failed to generate colors from API");
             await ShowDialog("Error", "Failed to generate colors from the Color API.");
         }
         finally
@@ -284,7 +285,7 @@ public sealed partial class CollectionThemeWindow : ReactiveWindow<ThemeSettings
         catch (Exception ex)
         {
             await ShowDialog("Error", $"Unable to Save New Theme \"{NewThemeName.Text}\"");
-            LOGGER.Warn(ex.Message);
+            _logger.Warn(ex.Message);
         }
     }
 
@@ -292,14 +293,14 @@ public sealed partial class CollectionThemeWindow : ReactiveWindow<ThemeSettings
     {
         try
         {
-            ViewModel!.ExportTheme(CurThemeName);
-            await ShowDialog("Info", $"Exported \"{CurThemeName}\" Theme");
-            LOGGER.Info("Exported \"{ThemeName}\"", CurThemeName);
+            ViewModel!.ExportTheme(_curThemeName);
+            await ShowDialog("Info", $"Exported \"{_curThemeName}\" Theme");
+            _logger.Info("Exported \"{ThemeName}\"", _curThemeName);
         }
         catch (Exception ex)
         {
-            await ShowDialog("Error", $"Failed to export \"{CurThemeName}\" Theme.");
-            LOGGER.Error(ex, "Failed to export \"{ThemeName}\"", CurThemeName);
+            await ShowDialog("Error", $"Failed to export \"{_curThemeName}\" Theme.");
+            _logger.Error(ex, "Failed to export \"{ThemeName}\"", _curThemeName);
         }
     }
 
@@ -370,7 +371,7 @@ public sealed partial class CollectionThemeWindow : ReactiveWindow<ThemeSettings
         {
             if (ThemeSelector.SelectedItem is TsundokuTheme selectedTheme)
             {
-                CurThemeName = selectedTheme.ThemeName;
+                _curThemeName = selectedTheme.ThemeName;
                 ViewModel!.SetTheme(selectedTheme);
                 BackupCurrentTheme = selectedTheme.Cloning();
                 BackupCurrentTheme.ThemeName = "Backup";

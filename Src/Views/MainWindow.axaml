@@ -26,6 +26,31 @@
 			<ResourceDictionary.MergedDictionaries>
 				<ResourceInclude Source="/Styles/CollectionControlThemes.xaml"/>
 			</ResourceDictionary.MergedDictionaries>
+
+			<!-- One item template per card view; the code-behind swaps them with the matching layout -->
+			<DataTemplate x:Key="StandardItemTemplate" DataType="m:Series">
+				<controls:SeriesCardDisplay
+					Series="{CompiledBinding}"
+					Language="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CurrentUser.Language}"
+					GlassEnabled="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CurrentUser.GlassmorphismEnabled}"/>
+			</DataTemplate>
+			<DataTemplate x:Key="CompactItemTemplate" DataType="m:Series">
+				<controls:SeriesCompactCard
+					Series="{CompiledBinding}"
+					Language="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CurrentUser.Language}"/>
+			</DataTemplate>
+			<DataTemplate x:Key="CoverItemTemplate" DataType="m:Series">
+				<controls:SeriesCoverCard
+					Series="{CompiledBinding}"
+					Width="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CardViews.CoverCardWidth}"
+					Height="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CardViews.CoverCardHeight}"
+					Language="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CurrentUser.Language}"/>
+			</DataTemplate>
+			<DataTemplate x:Key="ListItemTemplate" DataType="m:Series">
+				<controls:SeriesListRow
+					Series="{CompiledBinding}"
+					Language="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CurrentUser.Language}"/>
+			</DataTemplate>
 		</ResourceDictionary>
 	</Window.Resources>
 
@@ -84,7 +109,7 @@
                            HorizontalAlignment="Center"
                            Foreground="{DynamicResource TsundokuSearchBarTextColor}"/>
                 <Button Name="SaveAsShelfButton"
-                        Content="Save as shelf…"
+                        Content="Save as smart shelf…"
                         HorizontalAlignment="Center"
                         Margin="0,8,0,0"
                         Padding="14,6"
@@ -117,7 +142,8 @@
                     i:Attached.Icon="fa7-solid fa7-chevron-up"
                     FontSize="18"
                     Cursor="Hand"
-                    Click="BackToTop_Click"/>
+                    Click="BackToTop_Click"
+                    ToolTip.Tip="Back to top"/>
         </Border>
 
         <!-- Theme Selector (floating bottom-right, extra right margin for scrollbar) -->
@@ -224,7 +250,8 @@
                         i:Attached.Icon="fa7-solid fa7-swatchbook"
                         FontSize="18"
                         Cursor="Hand"
-                        Click="ToggleThemeSelector"/>
+                        Click="ToggleThemeSelector"
+                        ToolTip.Tip="Change theme"/>
             </Border>
         </StackPanel>
 
@@ -237,27 +264,19 @@
                     BorderBrush="{DynamicResource TsundokuDividerColor}"
                     BorderThickness="0,0,0,2"
                     Padding="24,12">
-                <Grid RowDefinitions="Auto,8,Auto,8,Auto">
-                    <!-- Row 0: User Area + Search -->
-                    <Grid ColumnDefinitions="Auto,*">
-                        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                            <!-- Brand -->
-                            <Image Source="/Assets/Icons/TsundokuLogo.ico"
-                                   Width="32" Height="32"/>
-                            <TextBlock Text="Tsundoku"
-                                       FontSize="17"
-                                       FontWeight="ExtraBold"
-                                       VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TsundokuUsernameColor}"/>
-
-                            <!-- Divider -->
-                            <Rectangle Width="1" Height="24"
-                                       Fill="{DynamicResource TsundokuDividerColor}"
-                                       Opacity="0.5"/>
-
+                <Grid RowDefinitions="Auto,Auto">
+                    <!-- Row 0: User, tools grouped by purpose, search, theme and settings -->
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <StackPanel.Styles>
+                                <Style Selector="ToggleButton, Button">
+                                    <Setter Property="ToolTip.Placement" Value="Bottom"/>
+                                    <Setter Property="ToolTip.VerticalOffset" Value="5"/>
+                                </Style>
+                            </StackPanel.Styles>
                             <!-- User -->
-                            <Border BorderThickness="2" BorderBrush="{DynamicResource TsundokuDividerColor}" CornerRadius="16" ClipToBounds="True" Height="32" Width="32">
-                                <Image Height="32" Width="32"
+                            <Border BorderThickness="2" BorderBrush="{DynamicResource TsundokuDividerColor}" CornerRadius="22" ClipToBounds="True" Height="44" Width="44">
+                                <Image Height="44" Width="44"
                                        Source="{CompiledBinding CurrentUser.UserIcon}"
                                        Cursor="Hand"
                                        PointerPressed="ChangeUserIcon"
@@ -266,22 +285,67 @@
                                        Name="IconImage"/>
                             </Border>
                             <TextBlock Name="Username"
-                                       FontSize="16"
+                                       Margin="8,0,0,0"
+                                       FontSize="18"
                                        FontWeight="Bold"
                                        VerticalAlignment="Center"
                                        Text="{CompiledBinding CurrentUser.UserName, Mode=OneWay}"
                                        Classes="username"/>
+                            <Rectangle Width="2" Height="22" Fill="{DynamicResource TsundokuDividerColor}" Opacity="0.6" Margin="10,0,6,0"/>
+                            <ToggleButton Name="AddNewSeriesButton"
+                                    i:Attached.Icon="fa7-solid fa7-square-plus"
+                                    Width="34" Height="34" FontSize="14"
+                                    Theme="{StaticResource MenuToggleButton}"
+                                    ToolTip.Tip="Add Series (Ctrl+N)"
+                                    Cursor="Hand"
+                                    Click="OpenAddSeriesDialog"/>
+                            <ToggleButton Name="UserNotesButton"
+                                    i:Attached.Icon="fa7-solid fa7-note-sticky"
+                                    Width="34" Height="34" FontSize="14"
+                                    Theme="{StaticResource MenuToggleButton}"
+                                    ToolTip.Tip="Notes"
+                                    Cursor="Hand"
+                                    Click="OpenUserNotesDialog"/>
+                            <Button Name="TrashButton"
+                                    i:Attached.Icon="fa7-solid fa7-trash-can"
+                                    Width="34" Height="34" FontSize="14"
+                                    Theme="{StaticResource MenuButton}"
+                                    ToolTip.Tip="Trash (restore recently-deleted series)"
+                                    Cursor="Hand"
+                                    Click="OpenTrashDialog"/>
+                            <Rectangle Width="2" Height="22" Fill="{DynamicResource TsundokuDividerColor}" Opacity="0.6" Margin="6,0"/>
+                            <ToggleButton Name="StatsButton"
+                                    i:Attached.Icon="fa7-solid fa7-chart-simple"
+                                    Width="34" Height="34" FontSize="14"
+                                    Theme="{StaticResource MenuToggleButton}"
+                                    ToolTip.Tip="Stats"
+                                    Cursor="Hand"
+                                    Click="OpenCollectionStatsDialog"/>
+                            <ToggleButton Name="AnalysisButton"
+                                    i:Attached.Icon="fa7-solid fa7-table-list"
+                                    Width="34" Height="34" FontSize="14"
+                                    Theme="{StaticResource MenuToggleButton}"
+                                    ToolTip.Tip="Price Analysis"
+                                    Cursor="Hand"
+                                    Click="OpenPriceAnalysisDialog"/>
+                            <Button Name="RandomPickerButton"
+                                    i:Attached.Icon="fa7-solid fa7-dice"
+                                    Width="34" Height="34" FontSize="14"
+                                    Theme="{StaticResource MenuButton}"
+                                    ToolTip.Tip="What to collect next"
+                                    Cursor="Hand"
+                                    Click="OpenRandomPicker"/>
                         </StackPanel>
-                        <Border Grid.Column="1"
+                        <Border Grid.Column="2"
                                 Background="{DynamicResource TsundokuSearchBarBGColor}"
                                 BorderBrush="{DynamicResource TsundokuSearchBarBorderColor}"
                                 BorderThickness="2"
                                 CornerRadius="10"
-                                Width="320"
+                                Width="340"
                                 Height="34"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center">
-                            <Grid ColumnDefinitions="Auto,*">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
                                 <i:Icon Grid.Column="0"
                                         Value="fa7-solid fa7-magnifying-glass"
                                         FontSize="13"
@@ -331,40 +395,26 @@
                                         </Style>
                                     </TextBox.Styles>
                                 </TextBox>
+                                <Button Grid.Column="2"
+                                        Name="AdvancedSearchButton"
+                                        Theme="{StaticResource MenuButton}"
+                                        i:Attached.Icon="fa7-solid fa7-sliders"
+                                        Width="24" Height="24" FontSize="11"
+                                        Margin="0,0,4,0"
+                                        CornerRadius="7"
+                                        VerticalAlignment="Center"
+                                        Cursor="Hand"
+                                        Click="ToggleAdvancedSearch"
+                                        ToolTip.Tip="Advanced search (Ctrl+F)"/>
                             </Grid>
                         </Border>
-                    </Grid>
-
-                    <!-- Row 2: Action Buttons + Controls -->
-                    <Grid Grid.Row="2" ColumnDefinitions="Auto,*">
-                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" Margin="8,0,0,0" VerticalAlignment="Center">
                             <StackPanel.Styles>
                                 <Style Selector="ToggleButton">
                                     <Setter Property="ToolTip.Placement" Value="Bottom"/>
                                     <Setter Property="ToolTip.VerticalOffset" Value="5"/>
                                 </Style>
                             </StackPanel.Styles>
-                            <ToggleButton Name="SettingsButton"
-                                    i:Attached.Icon="fa7-solid fa7-gear"
-                                    Width="34" Height="34" FontSize="14"
-                                    Theme="{StaticResource MenuToggleButton}"
-                                    ToolTip.Tip="Settings"
-                                    Cursor="Hand"
-                                    Click="OpenSettingsDialog"/>
-                            <ToggleButton Name="UserNotesButton"
-                                    i:Attached.Icon="fa7-solid fa7-note-sticky"
-                                    Width="34" Height="34" FontSize="14"
-                                    Theme="{StaticResource MenuToggleButton}"
-                                    ToolTip.Tip="Notes"
-                                    Cursor="Hand"
-                                    Click="OpenUserNotesDialog"/>
-                            <ToggleButton Name="AddNewSeriesButton"
-                                    i:Attached.Icon="fa7-solid fa7-square-plus"
-                                    Width="34" Height="34" FontSize="14"
-                                    Theme="{StaticResource MenuToggleButton}"
-                                    ToolTip.Tip="Add Series (Ctrl+N)"
-                                    Cursor="Hand"
-                                    Click="OpenAddSeriesDialog"/>
                             <ToggleButton Name="ThemeButton"
                                     i:Attached.Icon="fa7-solid fa7-swatchbook"
                                     Width="34" Height="34" FontSize="14"
@@ -372,68 +422,22 @@
                                     ToolTip.Tip="Theme"
                                     Cursor="Hand"
                                     Click="OpenThemeSettingsDialog"/>
-                            <ToggleButton Name="StatsButton"
-                                    i:Attached.Icon="fa7-solid fa7-chart-simple"
+                            <ToggleButton Name="SettingsButton"
+                                    i:Attached.Icon="fa7-solid fa7-gear"
                                     Width="34" Height="34" FontSize="14"
                                     Theme="{StaticResource MenuToggleButton}"
-                                    ToolTip.Tip="Stats"
+                                    ToolTip.Tip="Settings"
                                     Cursor="Hand"
-                                    Click="OpenCollectionStatsDialog"/>
-                            <ToggleButton Name="AnalysisButton"
-                                    i:Attached.Icon="fa7-solid fa7-table-list"
-                                    Width="34" Height="34" FontSize="14"
-                                    Theme="{StaticResource MenuToggleButton}"
-                                    ToolTip.Tip="Analysis"
-                                    Cursor="Hand"
-                                    Click="OpenPriceAnalysisDialog"/>
-                            <Button Name="RandomPickerButton"
-                                    i:Attached.Icon="fa7-solid fa7-dice"
-                                    Width="34" Height="34" FontSize="14"
-                                    Theme="{StaticResource MenuButton}"
-                                    ToolTip.Tip="What to collect next"
-                                    Cursor="Hand"
-                                    Click="OpenRandomPicker"/>
-                            <Button Name="TrashButton"
-                                    i:Attached.Icon="fa7-solid fa7-trash-can"
-                                    Width="34" Height="34" FontSize="14"
-                                    Theme="{StaticResource MenuButton}"
-                                    ToolTip.Tip="Trash (restore recently-deleted series)"
-                                    Cursor="Hand"
-                                    Click="OpenTrashDialog"/>
-                            <Button Name="DonateButton"
-                                    Theme="{StaticResource MenuButton}"
-                                    i:Attached.Icon="fa7-solid fa7-circle-dollar-to-slot"
-                                    Width="34" Height="34" FontSize="14"
-                                    ToolTip.Tip="Donate"
-                                    ToolTip.Placement="Bottom"
-                                    ToolTip.VerticalOffset="5"
-                                    Cursor="Hand"
-                                    Click="OpenDonationLink"/>
+                                    Click="OpenSettingsDialog"/>
                         </StackPanel>
+                    </Grid>
 
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <TextBlock Text="LANGUAGE" FontSize="11" FontWeight="SemiBold" Opacity="0.5" VerticalAlignment="Center" Foreground="{DynamicResource TsundokuMenuTextColor}"/>
-                            <ComboBox Name="LanguageSelector"
-                                    ItemsSource="{x:Static enums:TsundokuLanguageModel.LANGUAGES}"
-                                    SelectionChanged="LanguageChanged"
-                                    Height="34"
-                                    SelectedIndex="{CompiledBinding SelectedLangIndex}"
-                                    AutoScrollToSelectedItem="True"
-                                    Cursor="Hand"
-                                    VerticalContentAlignment="Center"
-                                    ItemContainerTheme="{StaticResource MenuComboBoxItem}"
-                                    Theme="{StaticResource MenuComboBox}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                            </ComboBox>
-
-                            <Rectangle Width="1" Height="18" Fill="{DynamicResource TsundokuDividerColor}" Opacity="0.4" Margin="4,0"/>
-
-                            <TextBlock Text="SORT" FontSize="11" FontWeight="SemiBold" Opacity="0.5" VerticalAlignment="Center" Foreground="{DynamicResource TsundokuMenuTextColor}"/>
+                    <!-- Row 1: Sort and filters, saved shelves, language -->
+                    <Border Grid.Row="1" BorderBrush="{DynamicResource TsundokuDividerColor}" BorderThickness="0,2,0,0" Margin="0,10,0,0" Padding="0,8,0,0">
+                    <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <ComboBox Name="SortSelector"
+                                    Tag="Sort"
                                     ItemsSource="{x:Static enums:TsundokuSortModel.TSUNDOKU_SORT_LIST}"
                                     SelectionChanged="SortChanged"
                                     Height="34"
@@ -442,12 +446,10 @@
                                     Cursor="Hand"
                                     VerticalContentAlignment="Center"
                                     ItemContainerTheme="{StaticResource MenuComboBoxItem}"
-                                    Theme="{StaticResource MenuComboBox}"/>
+                                    Theme="{StaticResource MenuFilterComboBox}"/>
 
-                            <Rectangle Width="1" Height="18" Fill="{DynamicResource TsundokuDividerColor}" Opacity="0.4" Margin="4,0"/>
-
-                            <TextBlock Text="FILTER" FontSize="11" FontWeight="SemiBold" Opacity="0.5" VerticalAlignment="Center" Foreground="{DynamicResource TsundokuMenuTextColor}"/>
-                            <ComboBox Name="CollectionFilterSelector"
+<ComboBox Name="CollectionFilterSelector"
+                                    Tag="Filter"
                                     SelectionChanged="CollectionFilterChanged"
                                     ItemsSource="{x:Static enums:TsundokuFilterModel.TSUNDOKU_FILTER_LIST}"
                                     Height="34"
@@ -456,7 +458,7 @@
                                     Cursor="Hand"
                                     VerticalContentAlignment="Center"
                                     ItemContainerTheme="{StaticResource MenuComboBoxItem}"
-                                    Theme="{StaticResource MenuComboBox}"/>
+                                    Theme="{StaticResource MenuFilterComboBox}"/>
                             <Button Name="ClearFilterButton"
                                     Theme="{StaticResource MenuButton}"
                                     i:Attached.Icon="fa7-solid fa7-xmark"
@@ -467,10 +469,8 @@
                                     ToolTip.Tip="Clear Filter"
                                     IsVisible="False"/>
 
-                            <Rectangle Width="1" Height="18" Fill="{DynamicResource TsundokuDividerColor}" Opacity="0.4" Margin="4,0"/>
-
-                            <TextBlock Text="PUBLISHER" FontSize="11" FontWeight="SemiBold" Opacity="0.5" VerticalAlignment="Center" Foreground="{DynamicResource TsundokuMenuTextColor}"/>
-                            <ComboBox Name="PublisherFilterSelector"
+<ComboBox Name="PublisherFilterSelector"
+                                    Tag="Publisher"
                                     SelectionChanged="PublisherFilterChanged"
                                     ItemsSource="{CompiledBinding AvailablePublishers}"
                                     Height="34"
@@ -479,7 +479,7 @@
                                     Cursor="Hand"
                                     VerticalContentAlignment="Center"
                                     ItemContainerTheme="{StaticResource MenuComboBoxItem}"
-                                    Theme="{StaticResource MenuComboBox}"/>
+                                    Theme="{StaticResource MenuFilterComboBox}"/>
                             <Button Name="ClearPublisherFilter"
                                     Theme="{StaticResource MenuButton}"
                                     i:Attached.Icon="fa7-solid fa7-xmark"
@@ -489,175 +489,328 @@
                                     Click="ClearPublisherFilterClicked"
                                     ToolTip.Tip="Clear Publisher"
                                     IsVisible="{CompiledBinding SelectedPublisher, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{CompiledBinding !!Shelves.Count}">
+                                <ComboBox Name="ShelfSelector"
+                                        Tag="Smart Shelf"
+                                        ItemsSource="{CompiledBinding Shelves}"
+                                        SelectedItem="{CompiledBinding SelectedShelf, Mode=TwoWay}"
+                                        PlaceholderText="None"
+                                        Height="34"
+                                        MaxWidth="320"
+                                        Cursor="Hand"
+                                        VerticalContentAlignment="Center"
+                                        ToolTip.Tip="{CompiledBinding SelectedShelf.Query}"
+                                        ItemContainerTheme="{StaticResource MenuComboBoxItem}"
+                                        Theme="{StaticResource MenuFilterComboBox}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="m:SavedShelf">
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" Background="Transparent" ToolTip.Tip="{CompiledBinding Query}" ToolTip.Placement="Right">
+                                                <i:Icon Value="{CompiledBinding IconKey}" FontSize="11" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1" Text="{CompiledBinding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                <Button Grid.Column="2"
+                                                        Classes="shelf-action"
+                                                        Tag="{CompiledBinding}"
+                                                        Click="RenameShelf"
+                                                        ToolTip.Tip="Rename smart shelf"
+                                                        IsVisible="{Binding $parent[ComboBoxItem], Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                        Margin="12,0,0,0">
+                                                    <i:Icon Value="fa7-solid fa7-pen" FontSize="10"/>
+                                                </Button>
+                                                <Button Grid.Column="3"
+                                                        Classes="shelf-action"
+                                                        Tag="{CompiledBinding}"
+                                                        Click="DeleteShelf"
+                                                        ToolTip.Tip="Delete smart shelf"
+                                                        IsVisible="{Binding $parent[ComboBoxItem], Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                        Margin="4,0,0,0">
+                                                    <i:Icon Value="fa7-solid fa7-xmark" FontSize="11"/>
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                    <ComboBox.Styles>
+                                        <Style Selector="Button.shelf-action">
+                                            <Setter Property="Width" Value="20"/>
+                                            <Setter Property="Height" Value="20"/>
+                                            <Setter Property="Padding" Value="0"/>
+                                            <Setter Property="CornerRadius" Value="10"/>
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Setter Property="BorderThickness" Value="0"/>
+                                            <Setter Property="Cursor" Value="Hand"/>
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                                            <Setter Property="Opacity" Value="0.6"/>
+                                        </Style>
+                                        <Style Selector="Button.shelf-action:pointerover">
+                                            <Setter Property="Opacity" Value="1"/>
+                                        </Style>
+                                        <Style Selector="Button.shelf-action:pointerover /template/ ContentPresenter">
+                                            <Setter Property="Background" Value="{DynamicResource TsundokuMenuButtonBorderColor}"/>
+                                        </Style>
+                                    </ComboBox.Styles>
+                                </ComboBox>
+                                <Button Name="ClearShelfButton"
+                                        Theme="{StaticResource MenuButton}"
+                                        i:Attached.Icon="fa7-solid fa7-xmark"
+                                        Width="24" Height="24" FontSize="11"
+                                        VerticalAlignment="Center"
+                                        Cursor="Hand"
+                                        Click="ClearShelfClicked"
+                                        ToolTip.Tip="Clear smart shelf"
+                                        IsVisible="{CompiledBinding SelectedShelf, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <StackPanel.Styles>
+                                    <Style Selector="ListBox.segmented">
+                                        <Setter Property="Background" Value="{DynamicResource TsundokuMenuButtonBGColor}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource TsundokuMenuButtonBorderColor}"/>
+                                        <Setter Property="BorderThickness" Value="2"/>
+                                        <Setter Property="CornerRadius" Value="10"/>
+                                        <Setter Property="Padding" Value="2"/>
+                                        <Setter Property="Height" Value="34"/>
+                                        <Setter Property="VerticalAlignment" Value="Center"/>
+                                        <Setter Property="SelectionMode" Value="AlwaysSelected"/>
+                                        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+                                        <Setter Property="ItemsPanel">
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" Spacing="2"/>
+                                            </ItemsPanelTemplate>
+                                        </Setter>
+                                    </Style>
+                                    <Style Selector="ListBox.segmented ListBoxItem">
+                                        <Setter Property="Padding" Value="10,0"/>
+                                        <Setter Property="MinHeight" Value="0"/>
+                                        <Setter Property="Height" Value="26"/>
+                                        <Setter Property="CornerRadius" Value="7"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="FontSize" Value="12"/>
+                                        <Setter Property="FontWeight" Value="Bold"/>
+                                        <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                                        <Setter Property="ToolTip.Placement" Value="Bottom"/>
+                                    </Style>
+                                    <Style Selector="ListBox.segmented ListBoxItem /template/ ContentPresenter">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="CornerRadius" Value="7"/>
+                                    </Style>
+                                    <Style Selector="ListBox.segmented ListBoxItem:pointerover /template/ ContentPresenter">
+                                        <Setter Property="Background" Value="{DynamicResource TsundokuMenuButtonBGHoverColor}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                                    </Style>
+                                    <Style Selector="ListBox.segmented ListBoxItem:selected /template/ ContentPresenter, ListBox.segmented ListBoxItem:selected:pointerover /template/ ContentPresenter, ListBox.segmented ListBoxItem:selected:focus /template/ ContentPresenter">
+                                        <Setter Property="Background" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonBGColor}"/>
+                                    </Style>
+                                </StackPanel.Styles>
 
+                                <!-- Covers view size -->
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{CompiledBinding CardViews.IsCoversView}" ToolTip.Tip="Cover size">
+                                    <i:Icon Value="fa7-solid fa7-image" FontSize="11" Opacity="0.6" Foreground="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                                    <Slider Width="110" Minimum="{x:Static m:User.MinCoverCardWidth}" Maximum="{x:Static m:User.MaxCoverCardWidth}"
+                                            Value="{CompiledBinding CardViews.CoverCardWidth, Mode=TwoWay}" VerticalAlignment="Center"
+                                            Foreground="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                                    <i:Icon Value="fa7-solid fa7-image" FontSize="15" Opacity="0.6" Foreground="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                                </StackPanel>
+
+                                <!-- Shelf view grouping -->
+                                <ListBox Classes="segmented" IsVisible="{CompiledBinding CardViews.IsShelfView}"
+                                         SelectedIndex="{CompiledBinding CardViews.ShelfGroupingIndex, Mode=TwoWay}">
+                                    <ListBoxItem Content="Status" ToolTip.Tip="One shelf per status"/>
+                                    <ListBoxItem Content="Format" ToolTip.Tip="One shelf per format"/>
+                                    <ListBoxItem Content="Smart" ToolTip.Tip="Favorites, Has Gaps, and your smart shelves"/>
+                                    <ListBoxItem ToolTip.Tip="Shelves you make and fill yourself">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <i:Icon Value="fa7-solid fa7-book-bookmark" FontSize="11"/>
+                                            <TextBlock Text="Mine"/>
+                                        </StackPanel>
+                                    </ListBoxItem>
+                                </ListBox>
+
+                                <!-- Card view -->
+                                <ListBox Name="CardViewSelector" Classes="segmented"
+                                         SelectedIndex="{CompiledBinding CardViews.CardViewIndex, Mode=TwoWay}">
+                                    <ListBoxItem ToolTip.Tip="Standard view (Ctrl+1)"><i:Icon Value="fa7-solid fa7-id-card" FontSize="13"/></ListBoxItem>
+                                    <ListBoxItem ToolTip.Tip="Compact view (Ctrl+2)"><i:Icon Value="fa7-solid fa7-grip" FontSize="13"/></ListBoxItem>
+                                    <ListBoxItem ToolTip.Tip="Covers view (Ctrl+3)"><i:Icon Value="fa7-solid fa7-image" FontSize="13"/></ListBoxItem>
+                                    <ListBoxItem ToolTip.Tip="List view (Ctrl+4)"><i:Icon Value="fa7-solid fa7-list" FontSize="13"/></ListBoxItem>
+                                    <ListBoxItem ToolTip.Tip="Shelf view (Ctrl+5)"><i:Icon Value="fa7-solid fa7-book" FontSize="13"/></ListBoxItem>
+                                </ListBox>
+                            </StackPanel>
+                            <Rectangle Width="2" Height="22" Fill="{DynamicResource TsundokuDividerColor}" Opacity="0.6" Margin="4,0" VerticalAlignment="Center"/>
+                            <ComboBox Name="LanguageSelector"
+                                    Tag="Language"
+                                    ItemsSource="{x:Static enums:TsundokuLanguageModel.LANGUAGES}"
+                                    SelectionChanged="LanguageChanged"
+                                    Height="34"
+                                    SelectedIndex="{CompiledBinding SelectedLangIndex}"
+                                    AutoScrollToSelectedItem="True"
+                                    Cursor="Hand"
+                                    VerticalContentAlignment="Center"
+                                    ItemContainerTheme="{StaticResource MenuComboBoxItem}"
+                                    Theme="{StaticResource MenuFilterComboBox}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                            </ComboBox>
                         </StackPanel>
                     </Grid>
-
-                    <!-- Row 4: Saved shelves (named filters) -->
-                    <ListBox Grid.Row="4"
-                             Name="ShelfChipsRow"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             Padding="0"
-                             SelectionMode="Single,Toggle"
-                             ItemsSource="{CompiledBinding Shelves}"
-                             SelectedItem="{CompiledBinding SelectedShelf, Mode=TwoWay}">
-                        <ListBox.Styles>
-                            <Style Selector="ListBoxItem">
-                                <Setter Property="Padding" Value="0"/>
-                                <Setter Property="Margin" Value="0,0,6,6"/>
-                                <Setter Property="Background" Value="Transparent"/>
-                                <Setter Property="BorderThickness" Value="0"/>
-                                <Setter Property="CornerRadius" Value="14"/>
-                                <Setter Property="Cursor" Value="Hand"/>
-                                <Setter Property="Transitions">
-                                    <Transitions>
-                                        <BrushTransition Property="Background" Duration="0:0:0.18"/>
-                                    </Transitions>
-                                </Setter>
-                            </Style>
-                            <Style Selector="ListBoxItem /template/ ContentPresenter">
-                                <Setter Property="CornerRadius" Value="14"/>
-                                <Setter Property="Background" Value="Transparent"/>
-                                <Setter Property="BorderThickness" Value="0"/>
-                                <Setter Property="Padding" Value="0"/>
-                            </Style>
-                            <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
-                                <Setter Property="Background" Value="Transparent"/>
-                                <Setter Property="BorderThickness" Value="0"/>
-                            </Style>
-                            <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
-                                <Setter Property="Background" Value="Transparent"/>
-                                <Setter Property="BorderThickness" Value="0"/>
-                            </Style>
-                            <Style Selector="ListBoxItem:selected:focus /template/ ContentPresenter">
-                                <Setter Property="Background" Value="Transparent"/>
-                                <Setter Property="BorderThickness" Value="0"/>
-                            </Style>
-                            <Style Selector="ListBoxItem Border.shelf-chip">
-                                <Setter Property="Background" Value="{DynamicResource TsundokuMenuButtonBGColor}"/>
-                                <Setter Property="BorderBrush" Value="{DynamicResource TsundokuMenuButtonBorderColor}"/>
-                                <Setter Property="Transitions">
-                                    <Transitions>
-                                        <BrushTransition Property="Background" Duration="0:0:0.22"/>
-                                        <BrushTransition Property="BorderBrush" Duration="0:0:0.22"/>
-                                    </Transitions>
-                                </Setter>
-                            </Style>
-                            <Style Selector="ListBoxItem Border.shelf-chip TextBlock.shelf-text">
-                                <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
-                                <Setter Property="Transitions">
-                                    <Transitions>
-                                        <BrushTransition Property="Foreground" Duration="0:0:0.22"/>
-                                    </Transitions>
-                                </Setter>
-                            </Style>
-                            <Style Selector="ListBoxItem Border.shelf-chip i|Icon.shelf-icon">
-                                <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
-                                <Setter Property="Transitions">
-                                    <Transitions>
-                                        <BrushTransition Property="Foreground" Duration="0:0:0.22"/>
-                                    </Transitions>
-                                </Setter>
-                            </Style>
-                            <Style Selector="ListBoxItem:selected Border.shelf-chip">
-                                <Setter Property="Background" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
-                                <Setter Property="BorderBrush" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
-                            </Style>
-                            <Style Selector="ListBoxItem:selected Border.shelf-chip TextBlock.shelf-text">
-                                <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonBGColor}"/>
-                            </Style>
-                            <Style Selector="ListBoxItem:selected Border.shelf-chip i|Icon.shelf-icon">
-                                <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonBGColor}"/>
-                            </Style>
-                            <Style Selector="ListBoxItem Border.shelf-chip Button.shelf-close i|Icon.shelf-close-icon">
-                                <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
-                                <Setter Property="Opacity" Value="0.55"/>
-                            </Style>
-                            <Style Selector="ListBoxItem Border.shelf-chip Button.shelf-close:pointerover">
-                                <Setter Property="Background" Value="{DynamicResource TsundokuMenuButtonBorderColor}"/>
-                            </Style>
-                            <Style Selector="ListBoxItem Border.shelf-chip Button.shelf-close:pointerover i|Icon.shelf-close-icon">
-                                <Setter Property="Opacity" Value="1"/>
-                            </Style>
-                            <Style Selector="ListBoxItem:selected Border.shelf-chip Button.shelf-close i|Icon.shelf-close-icon">
-                                <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonBGColor}"/>
-                                <Setter Property="Opacity" Value="0.7"/>
-                            </Style>
-                            <Style Selector="ListBoxItem:selected Border.shelf-chip Button.shelf-close:pointerover">
-                                <Setter Property="Background" Value="{DynamicResource TsundokuMenuButtonBGColor}"/>
-                            </Style>
-                            <Style Selector="ListBoxItem:selected Border.shelf-chip Button.shelf-close:pointerover i|Icon.shelf-close-icon">
-                                <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
-                                <Setter Property="Opacity" Value="1"/>
-                            </Style>
-                        </ListBox.Styles>
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal"/>
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="m:SavedShelf">
-                                <Border Classes="shelf-chip"
-                                        BorderThickness="2"
-                                        CornerRadius="14"
-                                        Padding="10,4,4,4"
-                                        ToolTip.Tip="{CompiledBinding Query}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <i:Icon Classes="shelf-icon" Value="{CompiledBinding IconKey}" FontSize="11" VerticalAlignment="Center"/>
-                                        <TextBlock Classes="shelf-text" Text="{CompiledBinding Name}" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
-                                        <Button Classes="shelf-close"
-                                                Tag="{CompiledBinding}"
-                                                Click="DeleteShelf"
-                                                ToolTip.Tip="Delete shelf"
-                                                Width="18" Height="18"
-                                                Padding="0"
-                                                Margin="2,0,0,0"
-                                                CornerRadius="9"
-                                                VerticalAlignment="Center"
-                                                HorizontalAlignment="Center"
-                                                Background="Transparent"
-                                                BorderThickness="0"
-                                                Cursor="Hand">
-                                            <i:Icon Classes="shelf-close-icon" Value="fa7-solid fa7-xmark" FontSize="11"/>
-                                        </Button>
-                                    </StackPanel>
-                                    <Border.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="Rename…" Click="RenameShelf" Tag="{CompiledBinding}"/>
-                                            <MenuItem Header="Delete" Click="DeleteShelf" Tag="{CompiledBinding}"/>
-                                        </ContextMenu>
-                                    </Border.ContextMenu>
-                                </Border>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    </Border>
                 </Grid>
             </Border>
 
             <!-- Collection -->
             <Grid DockPanel.Dock="Bottom" Background="{DynamicResource TsundokuCollectionBGColor}">
-                <ScrollViewer Name="CollectionPane" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" IsScrollInertiaEnabled="True" Theme="{StaticResource CollectionScroll}">
-                    <ItemsRepeater Name="CollectionItems" Margin="20,30,20,30" ItemsSource="{CompiledBinding UserCollection}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                        <ItemsRepeater.Layout>
-                            <UniformGridLayout
-                                Orientation="Horizontal"
-                                ItemsJustification="Center"
-                                MinItemWidth="{x:Static m:Constants.CARD_CELL_WIDTH}"
-                                MinItemHeight="{x:Static m:Constants.CARD_CELL_HEIGHT}"/>
-                        </ItemsRepeater.Layout>
-
-                        <ItemsRepeater.ItemTemplate>
-                             <DataTemplate DataType="m:Series">
-                                <controls:SeriesCardDisplay
-                                    Series="{CompiledBinding}"
-                                    Language="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CurrentUser.Language}"
-                                    GlassEnabled="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CurrentUser.GlassmorphismEnabled}" />
-                            </DataTemplate>
-                        </ItemsRepeater.ItemTemplate>
-                    </ItemsRepeater>
+                <ScrollViewer Name="CollectionPane" IsVisible="{CompiledBinding !CardViews.IsShelfView}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" IsScrollInertiaEnabled="True" Theme="{StaticResource CollectionScroll}">
+                    <StackPanel Name="CollectionStack" Margin="20,30,20,30">
+                        <!-- List view column headings -->
+                        <Border Name="ListHeader"
+                                IsVisible="False"
+                                Background="{DynamicResource TsundokuSeriesCardBGColor}"
+                                BorderBrush="{DynamicResource TsundokuSeriesCardDividerColor}"
+                                BorderThickness="0,0,0,2"
+                                CornerRadius="10,10,0,0"
+                                Padding="12,8">
+                            <Grid ColumnDefinitions="24,46,2.2*,1.4*,1*,96,120,170,52,24" ColumnSpacing="14">
+                                <Grid.Styles>
+                                    <Style Selector="TextBlock">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="FontWeight" Value="Bold"/>
+                                        <Setter Property="LetterSpacing" Value="0.5"/>
+                                        <Setter Property="Opacity" Value="0.6"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesCardDescColor}"/>
+                                    </Style>
+                                </Grid.Styles>
+                                <TextBlock Grid.Column="2" Text="TITLE"/>
+                                <TextBlock Grid.Column="3" Text="STAFF"/>
+                                <TextBlock Grid.Column="4" Text="PUBLISHER"/>
+                                <TextBlock Grid.Column="5" Text="STATUS"/>
+                                <TextBlock Grid.Column="6" Text="COUNT"/>
+                                <TextBlock Grid.Column="7" Text="VOLUMES"/>
+                                <TextBlock Grid.Column="8" Text="RATING"/>
+                            </Grid>
+                        </Border>
+                        <ItemsRepeater Name="CollectionItems" ItemsSource="{CompiledBinding UserCollection}" ItemTemplate="{StaticResource StandardItemTemplate}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                            <ItemsRepeater.Layout>
+                                <UniformGridLayout
+                                    Orientation="Horizontal"
+                                    ItemsJustification="Center"
+                                    MinItemWidth="{x:Static m:Constants.CARD_CELL_WIDTH}"
+                                    MinItemHeight="{x:Static m:Constants.CARD_CELL_HEIGHT}"/>
+                            </ItemsRepeater.Layout>
+                        </ItemsRepeater>
+                    </StackPanel>
                 </ScrollViewer>
+
+                <!-- Shelf view: covers grouped onto shelves -->
+                <ScrollViewer Name="ShelfPane" IsVisible="{CompiledBinding CardViews.IsShelfView}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" IsScrollInertiaEnabled="True" Theme="{StaticResource CollectionScroll}">
+                    <StackPanel Margin="28,26,28,110" Spacing="28">
+                        <StackPanel.Styles>
+                            <Style Selector="Border.shelf-board">
+                                <Setter Property="BorderBrush" Value="{DynamicResource TsundokuDividerColor}"/>
+                                <Setter Property="BorderThickness" Value="0,0,0,6"/>
+                                <Setter Property="CornerRadius" Value="0,0,4,4"/>
+                                <Setter Property="Padding" Value="8,4,8,12"/>
+                                <Setter Property="MinHeight" Value="210"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                            </Style>
+                            <Style Selector="Border.shelf-board.drop-target">
+                                <Setter Property="Background" Value="{DynamicResource TsundokuSeriesCardBGColor}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource TsundokuSeriesProgressBarColor}"/>
+                            </Style>
+                            <Style Selector="TextBlock.shelf-title">
+                                <Setter Property="FontSize" Value="13"/>
+                                <Setter Property="FontWeight" Value="ExtraBold"/>
+                                <Setter Property="LetterSpacing" Value="1"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                            </Style>
+                            <Style Selector="TextBlock.shelf-note">
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="Opacity" Value="0.6"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                            </Style>
+                        </StackPanel.Styles>
+
+                        <TextBlock Classes="shelf-note"
+                                   IsVisible="{CompiledBinding CardViews.IsMyShelvesGrouping}"
+                                   TextWrapping="Wrap"
+                                   Text="Your own shelves. Drag covers onto a shelf, or select series and use Add to Shelf in the bulk edit bar. A series can be on more than one shelf."/>
+
+                        <ItemsControl ItemsSource="{CompiledBinding CardViews.ShelfGroups}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="28"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="m:ShelfGroup">
+                                    <StackPanel Spacing="10">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Classes="shelf-title" Text="{CompiledBinding Title}"/>
+                                            <TextBlock Classes="shelf-note" Text="{CompiledBinding Count, StringFormat='· {0}'}"/>
+                                            <TextBlock Classes="shelf-note" Text="{CompiledBinding Subtitle}" IsVisible="{CompiledBinding HasSubtitle}" FontWeight="Medium"/>
+                                            <Button Theme="{StaticResource MenuButton}" IsVisible="{CompiledBinding IsCustom}"
+                                                    i:Attached.Icon="fa7-solid fa7-pen" Width="26" Height="26" FontSize="11"
+                                                    Tag="{CompiledBinding CustomShelf}" Click="RenameCustomShelf" ToolTip.Tip="Rename shelf"/>
+                                            <Button Theme="{StaticResource MenuButton}" IsVisible="{CompiledBinding IsCustom}"
+                                                    i:Attached.Icon="fa7-solid fa7-trash-can" Width="26" Height="26" FontSize="11"
+                                                    Tag="{CompiledBinding CustomShelf}" Click="DeleteCustomShelf" ToolTip.Tip="Delete shelf"/>
+                                        </StackPanel>
+                                        <Border Classes="shelf-board" Tag="{CompiledBinding}" DragDrop.AllowDrop="{CompiledBinding IsCustom}">
+                                            <Panel>
+                                                <TextBlock Classes="shelf-note" IsVisible="{CompiledBinding IsEmpty}" HorizontalAlignment="Center"
+                                                           Text="Nothing here yet. Drag covers onto this shelf."/>
+                                                <ItemsControl ItemsSource="{CompiledBinding Items}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel ItemSpacing="12" LineSpacing="16"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="m:Series">
+                                                            <controls:SeriesShelfBook
+                                                                Series="{CompiledBinding}"
+                                                                CustomShelf="{CompiledBinding $parent[ItemsControl].((m:ShelfGroup)DataContext).CustomShelf}"
+                                                                Language="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CurrentUser.Language}"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Panel>
+                                        </Border>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Button Theme="{StaticResource MenuButton}"
+                                IsVisible="{CompiledBinding CardViews.IsMyShelvesGrouping}"
+                                HorizontalAlignment="Left"
+                                Padding="14,7"
+                                FontSize="13"
+                                FontWeight="Bold"
+                                Click="NewCustomShelf">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <i:Icon Value="fa7-solid fa7-plus"/>
+                                <TextBlock Text="New Shelf"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Bulk edit bar: shown while cards are selected (Ctrl+click / Shift+click) -->
+                <controls:BulkEditBar Name="BulkEditBar"
+                                      DataContext="{CompiledBinding BulkEdit}"
+                                      ZIndex="3"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Bottom"
+                                      MaxWidth="1100"
+                                      Margin="20,0,20,20"/>
 
                 <!-- Empty state: active filter matches zero series -->
                 <StackPanel Name="EmptyStatePanel"

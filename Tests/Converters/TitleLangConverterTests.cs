@@ -8,7 +8,7 @@ namespace Tsundoku.Tests.Converters;
 [Parallelizable(ParallelScope.All)]
 public class TitleLangConverterTests
 {
-    private static readonly TitleLangConverter Converter = TitleLangConverter.Instance;
+    private static readonly TitleLangConverter _converter = TitleLangConverter.Instance;
 
     private static Dictionary<TsundokuLanguage, string> CreateTitles(
         string romaji = "Romaji Title",
@@ -36,7 +36,7 @@ public class TitleLangConverterTests
     [Test]
     public void Convert_NullValues_ReturnsError()
     {
-        object? result = Converter.Convert(null!, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(null!, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("ERROR"));
     }
@@ -46,7 +46,7 @@ public class TitleLangConverterTests
     {
         List<object?> values = [];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("ERROR"));
     }
@@ -56,7 +56,7 @@ public class TitleLangConverterTests
     {
         List<object?> values = [CreateTitles()];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("ERROR"));
     }
@@ -66,7 +66,7 @@ public class TitleLangConverterTests
     {
         List<object?> values = ["not a dict", TsundokuLanguage.Romaji];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("ERROR"));
     }
@@ -77,7 +77,7 @@ public class TitleLangConverterTests
         Dictionary<TsundokuLanguage, string> titles = CreateTitles("Shingeki no Kyojin");
         List<object?> values = [titles, TsundokuLanguage.Romaji];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Shingeki no Kyojin"));
     }
@@ -88,7 +88,7 @@ public class TitleLangConverterTests
         Dictionary<TsundokuLanguage, string> titles = CreateTitles("Shingeki no Kyojin", english: "Attack on Titan");
         List<object?> values = [titles, TsundokuLanguage.English];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Attack on Titan"));
     }
@@ -99,7 +99,7 @@ public class TitleLangConverterTests
         Dictionary<TsundokuLanguage, string> titles = CreateTitles("Shingeki no Kyojin");
         List<object?> values = [titles, TsundokuLanguage.Japanese];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Shingeki no Kyojin"));
     }
@@ -113,7 +113,7 @@ public class TitleLangConverterTests
         };
         List<object?> values = [titles, TsundokuLanguage.Romaji];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("ERROR"));
     }
@@ -124,7 +124,7 @@ public class TitleLangConverterTests
         Dictionary<TsundokuLanguage, string> titles = CreateTitles("One Piece");
         List<object?> values = [titles, TsundokuLanguage.Romaji, (uint)0];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("One Piece"));
     }
@@ -135,7 +135,7 @@ public class TitleLangConverterTests
         Dictionary<TsundokuLanguage, string> titles = CreateTitles("One Piece");
         List<object?> values = [titles, TsundokuLanguage.Romaji, (uint)2];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("One Piece (2)"));
     }
@@ -146,7 +146,7 @@ public class TitleLangConverterTests
         Dictionary<TsundokuLanguage, string> titles = CreateTitles("Naruto");
         List<object?> values = [titles, TsundokuLanguage.Romaji, 3];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Naruto (3)"));
     }
@@ -157,7 +157,7 @@ public class TitleLangConverterTests
         Dictionary<TsundokuLanguage, string> titles = CreateTitles("Bleach");
         List<object?> values = [titles, TsundokuLanguage.Romaji, "5"];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Bleach (5)"));
     }
@@ -168,7 +168,7 @@ public class TitleLangConverterTests
         Dictionary<TsundokuLanguage, string> titles = CreateTitles("Bleach");
         List<object?> values = [titles, TsundokuLanguage.Romaji, "abc"];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("ERROR"));
     }
@@ -179,7 +179,7 @@ public class TitleLangConverterTests
         Dictionary<TsundokuLanguage, string> titles = CreateTitles("Naruto");
         List<object?> values = [titles, TsundokuLanguage.Romaji, null];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Naruto"));
     }
@@ -190,7 +190,7 @@ public class TitleLangConverterTests
         Dictionary<TsundokuLanguage, string> titles = CreateTitles("Title");
         List<object?> values = [titles, TsundokuLanguage.Romaji, (uint)12345];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Title (12345)"));
     }
@@ -205,7 +205,7 @@ public class TitleLangConverterTests
         };
         List<object?> values = [titles, TsundokuLanguage.English];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("English Title"));
     }
@@ -220,7 +220,7 @@ public class TitleLangConverterTests
         };
         List<object?> values = [titles, TsundokuLanguage.English];
 
-        object? result = Converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
+        object? result = _converter.Convert(values, typeof(string), null, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo("Romaji Fallback"));
     }

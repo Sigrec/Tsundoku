@@ -19,7 +19,7 @@ namespace Tsundoku;
 
 public sealed partial class App : Application
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     public static Mutex? Mutex { get; set; }
     public static IServiceProvider? ServiceProvider { get; private set; }
 
@@ -48,15 +48,26 @@ public sealed partial class App : Application
         ConfigureNLog();
         UnhandledErrorReporter.Register(desktop);
         SingleLinePasteHelper.Register();
+        WindowFit.Register(static window => window is MainWindow);
 
         if (!createdNew)
         {
-            LOGGER.Info("Application already running. Shutting down new instance.");
+            _logger.Info("Application already running. Shutting down new instance.");
             desktop.TryShutdown(); // Use the 'desktop' variable declared above
         }
         else
         {
-            LOGGER.Info("Application starting up.");
+            _logger.Info(
+                "Tsundoku v{Version} ({BuildConfiguration}) starting up on {OS} ({Architecture}), {Runtime}",
+                ViewModelBase.CUR_TSUNDOKU_VERSION,
+#if DEBUG
+                "Debug",
+#else
+                "Release",
+#endif
+                System.Runtime.InteropServices.RuntimeInformation.OSDescription,
+                System.Runtime.InteropServices.RuntimeInformation.OSArchitecture,
+                System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription);
 
             // Pre-load theme before splash so it uses correct colors.
             // FileStream + JsonDocument.Parse(stream) skips the intermediate UTF-16 string allocation.
@@ -81,7 +92,7 @@ public sealed partial class App : Application
                                     {
                                         ThemeResourceService svc = new();
                                         svc.ApplyTheme(theme);
-                                        LOGGER.Info("Pre-loaded theme '{Theme}' for splash screen", mainTheme);
+                                        _logger.Info("Pre-loaded theme '{Theme}' for splash screen", mainTheme);
                                     }
                                     break;
                                 }
@@ -92,7 +103,7 @@ public sealed partial class App : Application
             }
             catch (Exception ex)
             {
-                LOGGER.Warn(ex, "Could not pre-load theme for splash screen, using defaults");
+                _logger.Warn(ex, "Could not pre-load theme for splash screen, using defaults");
             }
 
             // Show splash screen
@@ -101,7 +112,7 @@ public sealed partial class App : Application
 
             desktop.Exit += (_, _) =>
             {
-                LOGGER.Info("Disposing Application...");
+                _logger.Info("Disposing Application...");
                 DiscordRP.Deinitialize();
 
                 if (ServiceProvider is IDisposable disposable)
@@ -143,7 +154,7 @@ public sealed partial class App : Application
                     }
                     catch (Exception ex)
                     {
-                        LOGGER.Fatal(ex, "FATAL ERROR: Failed to load essential user data on startup. Shutting down.");
+                        _logger.Fatal(ex, "FATAL ERROR: Failed to load essential user data on startup. Shutting down.");
                         await ErrorDialog.ShowAsync(splash, "Tsundoku Failed to Start", "Tsundoku could not load your collection data and has to close.", ex);
                         desktop.Shutdown(1);
                         return;
@@ -151,7 +162,7 @@ public sealed partial class App : Application
 
                     // Discord is non-critical — don't fail startup if it errors.
                     _ = discordInitTask.ContinueWith(
-                        t => LOGGER.Warn(t.Exception, "Discord RPC initialization failed"),
+                        t => _logger.Warn(t.Exception, "Discord RPC initialization failed"),
                         TaskContinuationOptions.OnlyOnFaulted);
 
                     splash.UpdateStatus("Applying theme");
@@ -207,7 +218,7 @@ public sealed partial class App : Application
                 }
                 catch (Exception ex)
                 {
-                    LOGGER.Fatal(ex, "Failed during startup");
+                    _logger.Fatal(ex, "Failed during startup");
                     await ErrorDialog.ShowAsync(splash, "Tsundoku Failed to Start", "Tsundoku ran into an error while starting and has to close.", ex);
                     desktop.Shutdown(1);
                 }
@@ -293,12 +304,15 @@ public sealed partial class App : Application
         services.AddSingleton<BitmapHelper>();
         services.AddSingleton<MangaDex>();
         services.AddSingleton<AniList>();
+        services.AddSingleton<BulkEditViewModel>();
+        services.AddSingleton<CardViewViewModel>();
         services.AddSingleton<MainWindowViewModel>();
 
         services.AddSingleton<IUserService, UserService>();
         services.AddSingleton<ISharedSeriesCollectionProvider, SharedSeriesCollectionProvider>();
         services.AddSingleton<IApiHealthCheckService, ApiHealthCheckService>();
         services.AddSingleton<ICurrencyRateService, CurrencyRateService>();
+        services.AddSingleton<IUserBackupService, UserBackupService>();
 
         services.AddTransient<LoadingDialogViewModel>();
         services.AddTransient<ILoadingDialogService, LoadingDialogService>();

@@ -1,0 +1,113 @@
+<controls:SeriesItemControl
+    x:Class="Tsundoku.Controls.SeriesListRow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m="clr-namespace:Tsundoku.Models;assembly=Tsundoku"
+    xmlns:cv="clr-namespace:Tsundoku.Converters;assembly=Tsundoku"
+    xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+    xmlns:controls="clr-namespace:Tsundoku.Controls"
+    x:Name="Root"
+    x:DataType="m:Series">
+  <controls:SeriesItemControl.Resources>
+    <cv:TitleLangConverter x:Key="ConvertTitle"/>
+    <cv:StaffLangConverter x:Key="ConvertStaff"/>
+  </controls:SeriesItemControl.Resources>
+  <controls:SeriesItemControl.Styles>
+    <StyleInclude Source="avares://Tsundoku/Styles/SeriesItemStyles.axaml"/>
+    <Style Selector="Border.list-row">
+      <Setter Property="Background" Value="{DynamicResource TsundokuSeriesCardBGColor}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource TsundokuSeriesCardDividerColor}"/>
+    </Style>
+    <Style Selector="Border.list-row:pointerover">
+      <Setter Property="Background" Value="{DynamicResource TsundokuSeriesCardButtonBGColor}"/>
+    </Style>
+    <Style Selector="Border.list-row.selected">
+      <Setter Property="Background" Value="{DynamicResource TsundokuSeriesCardButtonBGHoverColor}"/>
+    </Style>
+    <Style Selector="Border#SelectionMark">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Border.list-row.selected Border#SelectionMark">
+      <Setter Property="Background" Value="{DynamicResource TsundokuSeriesProgressBarColor}"/>
+    </Style>
+  </controls:SeriesItemControl.Styles>
+
+  <Border Classes="list-row"
+          Classes.selected="{CompiledBinding IsSelected}"
+          Height="{x:Static m:Constants.LIST_ROW_HEIGHT}"
+          BorderThickness="0,0,0,1"
+          Padding="12,6">
+    <Grid ColumnDefinitions="24,46,2.2*,1.4*,1*,96,120,170,52,24" ColumnSpacing="14">
+      <!-- Selected check, otherwise the favorite star -->
+      <Panel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Border Name="SelectionMark" Width="22" Height="22" CornerRadius="11" IsVisible="{CompiledBinding IsSelected}">
+          <i:Icon Value="fa7-solid fa7-check" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TsundokuMenuBGColor}"/>
+        </Border>
+        <i:Icon Value="fa7-solid fa7-star" FontSize="12" ToolTip.Tip="Favorite" Foreground="{DynamicResource TsundokuSeriesCardTitleColor}">
+          <i:Icon.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="IsFavorite"/>
+              <Binding Path="!IsSelected"/>
+            </MultiBinding>
+          </i:Icon.IsVisible>
+        </i:Icon>
+      </Panel>
+
+      <Border Grid.Column="1" Width="46" Height="64" CornerRadius="5" ClipToBounds="True" Cursor="Hand"
+              Background="{DynamicResource TsundokuSeriesCoverBGColor}" PointerPressed="OpenSiteLink" ToolTip.Tip="Open series page">
+        <Image Source="{CompiledBinding CoverBitMap}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+      </Border>
+
+      <TextBlock Grid.Column="2" Classes="item-title" FontSize="14" MaxLines="2" TextWrapping="Wrap" Cursor="Hand" PointerPressed="CopyTitle" ToolTip.Tip="Click to copy the title">
+        <TextBlock.Text>
+          <MultiBinding Converter="{StaticResource ConvertTitle}" Mode="OneWay">
+            <Binding Path="Titles"/>
+            <Binding Path="Language" ElementName="Root"/>
+          </MultiBinding>
+        </TextBlock.Text>
+      </TextBlock>
+
+      <TextBlock Grid.Column="3" Classes="item-staff">
+        <TextBlock.Text>
+          <MultiBinding Converter="{StaticResource ConvertStaff}" Mode="OneWay">
+            <Binding Path="Staff"/>
+            <Binding Path="Language" ElementName="Root"/>
+          </MultiBinding>
+        </TextBlock.Text>
+      </TextBlock>
+
+      <TextBlock Grid.Column="4" Classes="item-publisher" Text="{CompiledBinding Publisher}"/>
+
+      <Border Grid.Column="5" Classes="tag"><TextBlock Text="{CompiledBinding Status}"/></Border>
+
+      <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+        <TextBlock Classes="count-main" Text="{CompiledBinding MainCountText}"/>
+        <TextBlock Classes="count-beyond" Text="{CompiledBinding BeyondMainText}" IsVisible="{CompiledBinding BeyondMainText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      </StackPanel>
+
+      <Panel Grid.Column="7" VerticalAlignment="Center" Cursor="Hand" PointerPressed="OpenVolumesOwnedFromStrip" ToolTip.Tip="Click to mark which volumes you own">
+        <controls:VolumeStrip Height="16"
+                              OwnedVolumes="{CompiledBinding OwnedVolumes}"
+                              SpecialVolumes="{CompiledBinding SpecialVolumes}"
+                              ExtraVolumes="{CompiledBinding ExtraVolumes}"
+                              MaxVolumeCount="{CompiledBinding MaxVolumeCount}"
+                              Track="{DynamicResource TsundokuSeriesProgressBarBGColor}"
+                              Fill="{DynamicResource TsundokuSeriesProgressBarColor}"
+                              Outline="{DynamicResource TsundokuSeriesProgressBarBorderColor}"
+                              SpecialFill="{DynamicResource TsundokuSeriesSpecialVolumeColor}"
+                              MissingFill="#E0605A"/>
+      </Panel>
+
+      <StackPanel Grid.Column="8" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+        <TextBlock FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TsundokuSeriesCardDescColor}"
+                   Text="{CompiledBinding Rating, Converter={x:Static cv:RatingTextConverter.Instance}}"/>
+        <i:Icon Value="fa7-solid fa7-trophy" FontSize="11" IsVisible="{CompiledBinding IsComplete}" ToolTip.Tip="Complete"
+                Foreground="{DynamicResource TsundokuSeriesCardDescColor}" VerticalAlignment="Center"/>
+      </StackPanel>
+
+      <Button Grid.Column="9" Classes="item-action" Click="OpenEdit" ToolTip.Tip="Edit Series">
+        <i:Icon Value="fa7-solid fa7-pen"/>
+      </Button>
+    </Grid>
+  </Border>
+</controls:SeriesItemControl>

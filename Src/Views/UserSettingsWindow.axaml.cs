@@ -13,7 +13,7 @@ namespace Tsundoku.Views;
 
 public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsViewModel>, IManagedWindow
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     public bool IsOpen { get; set; }
     private readonly IPopupDialogService _popupDialogService;
     private readonly IApiHealthCheckService _apiHealthCheckService;
@@ -63,11 +63,7 @@ public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsView
     private async void ExportToSpreadSheetAsync(object sender, RoutedEventArgs e) => await ViewModel!.ExportToSpreadSheetAsync(this);
 
 
-    private void ToggleControlsSection(object? sender, RoutedEventArgs e)
-    {
-        ControlsContent.IsVisible = !ControlsContent.IsVisible;
-        ControlsChevron.Value = ControlsContent.IsVisible ? "fa7-solid fa7-chevron-up" : "fa7-solid fa7-chevron-down";
-    }
+    private async void ShowControlsAsync(object? sender, RoutedEventArgs e) => await ControlsWindow.ShowForAsync(this);
 
     private void ToggleYoutubersSection(object? sender, RoutedEventArgs e)
     {
@@ -95,7 +91,7 @@ public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsView
         }
         catch (IOException ex)
         {
-            LOGGER.Error(ex);
+            _logger.Error(ex);
             await ShowFileErrorDialog();
         }
     }
@@ -179,7 +175,7 @@ public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsView
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to repair user data");
+            _logger.Error(ex, "Failed to repair user data");
             await _popupDialogService.ShowAsync(
                 "Repair Failed",
                 "fa7-solid fa7-circle-exclamation",
@@ -201,22 +197,62 @@ public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsView
     public void OpenCoversFolder(object sender, RoutedEventArgs args) => OpenFolder(AppFileHelper.GetCoversFolderPath());
     public void OpenScreenshotsFolder(object sender, RoutedEventArgs args) => OpenFolder(AppFileHelper.GetScreenshotsFolderPath());
     public void OpenThemesFolder(object sender, RoutedEventArgs args) => OpenFolder(AppFileHelper.GetThemesFolderPath());
+    public void OpenBackupsFolder(object sender, RoutedEventArgs args) => OpenFolder(ViewModel!.GetBackupFolder());
+
+    private void BackUpNow(object? sender, RoutedEventArgs args) => ViewModel!.BackUpNow();
+
+    private async void CopyMissingVolumesAsync(object? sender, RoutedEventArgs args)
+    {
+        (string text, int seriesCount) = ViewModel!.BuildMissingVolumesList();
+        if (seriesCount == 0)
+        {
+            await _popupDialogService.ShowAsync("Missing Volumes", "fa7-solid fa7-circle-check", "Every series is complete. Nothing is missing.", this);
+            return;
+        }
+
+        await ClipboardHelper.CopyToClipboardAsync(text);
+        await _popupDialogService.ShowAsync(
+            "Missing Volumes",
+            "fa7-solid fa7-clipboard-list",
+            $"Copied the missing volumes for {seriesCount} series to the clipboard.",
+            this);
+    }
+
+    private void ResetBackupFolder(object? sender, RoutedEventArgs args) => ViewModel!.SetBackupFolder(null);
+
+    private async void ChooseBackupFolderAsync(object? sender, RoutedEventArgs args)
+    {
+        try
+        {
+            IReadOnlyList<IStorageFolder> folders = await this.StorageProvider.OpenFolderPickerAsync(
+                new FolderPickerOpenOptions { Title = "Choose Backup Folder", AllowMultiple = false });
+            if (folders.Count > 0 && folders[0].TryGetLocalPath() is string localPath)
+            {
+                ViewModel!.SetBackupFolder(localPath);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to choose backup folder");
+            await ShowFileErrorDialog("Unable to use that folder as the backup location.");
+        }
+    }
 
     private static void OpenFolder(string folderPath)
     {
         try
         {
             Process.Start(new ProcessStartInfo(folderPath) { UseShellExecute = true, Verb = "open" });
-            LOGGER.Debug("Opened folder: {FolderPath}", folderPath);
+            _logger.Debug("Opened folder: {FolderPath}", folderPath);
         }
         catch (System.ComponentModel.Win32Exception)
         {
             try { Process.Start("explorer.exe", folderPath); }
-            catch (Exception ex) { LOGGER.Error(ex, "Failed to open folder: {FolderPath}", folderPath); }
+            catch (Exception ex) { _logger.Error(ex, "Failed to open folder: {FolderPath}", folderPath); }
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to open folder: {FolderPath}", folderPath);
+            _logger.Error(ex, "Failed to open folder: {FolderPath}", folderPath);
         }
     }
 
@@ -226,7 +262,7 @@ public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsView
         if (!string.IsNullOrWhiteSpace(newUsername))
         {
             ViewModel!.UpdateUserName(newUsername);
-            LOGGER.Info("Username Changed to {Username}", newUsername);
+            _logger.Info("Username Changed to {Username}", newUsername);
         }
     }
 
@@ -241,6 +277,8 @@ public sealed partial class UserSettingsWindow : ReactiveWindow<UserSettingsView
     public async void OpenCoolorsSite(object sender, RoutedEventArgs args) => await ViewModelBase.OpenSiteLink(@"https://coolors.co/generate");
 
     public async void JoinDiscord(object sender, RoutedEventArgs args) => await ViewModelBase.OpenSiteLink(@"https://discord.gg/QcZ5jcFPeU");
+
+    private async void OpenDonationLink(object sender, RoutedEventArgs args) => await ViewModelBase.OpenSiteLink(@"https://www.paypal.com/donate/?business=JAYCVEJGDF4GY&no_recurring=0&item_name=Help+keep+Tsundoku+Supported+into+the+Future%21&currency_code=USD");
 
     public async void ReportBug(object sender, RoutedEventArgs args) => await ViewModelBase.OpenSiteLink(@"https://github.com/Sigrec/Tsundoku/issues/new/choose");
 }

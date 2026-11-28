@@ -6,7 +6,7 @@ namespace Tsundoku.ViewModels;
 
 public sealed partial class UserNotesWindowViewModel : ViewModelBase
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     [Reactive] public partial string Notes { get; set; }
 
     public UserNotesWindowViewModel(IUserService userService) : base(userService)
@@ -25,7 +25,7 @@ public sealed partial class UserNotesWindowViewModel : ViewModelBase
             .Subscribe(notes =>
             {
                 _userService.UpdateUser(user => user.Notes = notes);
-                LOGGER.Trace("User notes updated to '{Notes}'", notes);
+                _logger.Trace("User notes updated to '{Notes}'", notes);
             })
             .DisposeWith(_disposables);
     }

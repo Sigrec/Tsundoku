@@ -15,7 +15,7 @@ namespace Tsundoku.ViewModels;
 /// </summary>
 public partial class ViewModelBase : ReactiveObject
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>Gets or sets the current collection filter text.</summary>
     public static string? Filter { get; set; }
@@ -30,7 +30,10 @@ public partial class ViewModelBase : ReactiveObject
         .Split('+')[0];
 
     /// <summary>The current user data schema version for migration logic.</summary>
-    public const double SCHEMA_VERSION = 6.6;
+    public const double SCHEMA_VERSION = 7.0;
+
+    /// <summary><see cref="SCHEMA_VERSION"/> as display text, always with a <c>.</c> separator.</summary>
+    public static readonly string SCHEMA_VERSION_TEXT = SCHEMA_VERSION.ToString("0.0###", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The file name used for persisting user data.</summary>
     public const string USER_DATA_FILEPATH = @"UserData.json";
@@ -76,14 +79,14 @@ public partial class ViewModelBase : ReactiveObject
     {
         await Task.Run(() =>
         {
-            LOGGER.Info("Opening Link {Link}", link);
+            _logger.Info("Opening Link {Link}", link);
             try
             {
                 Process.Start(new ProcessStartInfo(link) { UseShellExecute = true });
             }
             catch (Exception other)
             {
-                LOGGER.Error(other.Message);
+                _logger.Error(other.Message);
             }
         });
     }

@@ -1,0 +1,114 @@
+<controls:SeriesItemControl
+    x:Class="Tsundoku.Controls.SeriesCoverCard"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m="clr-namespace:Tsundoku.Models;assembly=Tsundoku"
+    xmlns:cv="clr-namespace:Tsundoku.Converters;assembly=Tsundoku"
+    xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+    xmlns:controls="clr-namespace:Tsundoku.Controls"
+    x:Name="Root"
+    x:DataType="m:Series">
+  <controls:SeriesItemControl.Resources>
+    <cv:TitleLangConverter x:Key="ConvertTitle"/>
+    <cv:StaffLangConverter x:Key="ConvertStaff"/>
+  </controls:SeriesItemControl.Resources>
+  <controls:SeriesItemControl.Styles>
+    <StyleInclude Source="avares://Tsundoku/Styles/SeriesItemStyles.axaml"/>
+    <Style Selector="Border#Details">
+      <Setter Property="Opacity" Value="0"/>
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border.series-item:pointerover Border#Details">
+      <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="Border.series-item:pointerover Border.badge.complete">
+      <Setter Property="Opacity" Value="0"/>
+    </Style>
+  </controls:SeriesItemControl.Styles>
+
+  <Border Classes="series-item"
+          Classes.selected="{CompiledBinding IsSelected}"
+          Background="{DynamicResource TsundokuSeriesCoverBGColor}"
+          BorderThickness="2"
+          CornerRadius="10"
+          ClipToBounds="True">
+    <Panel>
+      <Image Source="{CompiledBinding CoverBitMap}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"
+             Cursor="Hand" PointerPressed="OpenSiteLink"/>
+      <StackPanel IsVisible="{CompiledBinding CoverBitMap, Converter={x:Static ObjectConverters.IsNull}}"
+                  VerticalAlignment="Center" Margin="10" Spacing="8">
+        <i:Icon Value="fa7-solid fa7-book" FontSize="26" Opacity="0.4" Foreground="{DynamicResource TsundokuSeriesCardTitleColor}"/>
+        <TextBlock Classes="item-title" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" TextTrimming="None" MaxLines="4">
+          <TextBlock.Text>
+            <MultiBinding Converter="{StaticResource ConvertTitle}" Mode="OneWay">
+              <Binding Path="Titles"/>
+              <Binding Path="Language" ElementName="Root"/>
+            </MultiBinding>
+          </TextBlock.Text>
+        </TextBlock>
+      </StackPanel>
+
+      <!-- Hover details -->
+      <Border Name="Details" VerticalAlignment="Bottom" Padding="10,24,10,14">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,100%" EndPoint="0%,0%">
+            <GradientStop Offset="0" Color="#F2000000"/>
+            <GradientStop Offset="0.65" Color="#B3000000"/>
+            <GradientStop Offset="1" Color="#00000000"/>
+          </LinearGradientBrush>
+        </Border.Background>
+        <StackPanel Spacing="3">
+          <TextBlock FontSize="14" FontWeight="ExtraBold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource TsundokuMenuTextColor}" Cursor="Hand" PointerPressed="CopyTitle" ToolTip.Tip="Click to copy the title">
+            <TextBlock.Text>
+              <MultiBinding Converter="{StaticResource ConvertTitle}" Mode="OneWay">
+                <Binding Path="Titles"/>
+                <Binding Path="Language" ElementName="Root"/>
+              </MultiBinding>
+            </TextBlock.Text>
+          </TextBlock>
+          <TextBlock FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TsundokuMenuTextColor}" Opacity="0.85">
+            <TextBlock.Text>
+              <MultiBinding Converter="{StaticResource ConvertStaff}" Mode="OneWay">
+                <Binding Path="Staff"/>
+                <Binding Path="Language" ElementName="Root"/>
+              </MultiBinding>
+            </TextBlock.Text>
+          </TextBlock>
+          <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+              <TextBlock FontSize="12" FontWeight="ExtraBold" Foreground="{DynamicResource TsundokuMenuTextColor}" Text="{CompiledBinding MainCountText}"/>
+              <TextBlock FontSize="11" FontWeight="ExtraBold" Foreground="{DynamicResource TsundokuSeriesSpecialVolumeColor}" Text="{CompiledBinding BeyondMainText}"
+                         IsVisible="{CompiledBinding BeyondMainText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            </StackPanel>
+            <Button Grid.Column="1" Classes="item-action" Click="OpenVolumesOwned" ToolTip.Tip="Volumes Owned">
+              <i:Icon Value="fa7-solid fa7-layer-group"/>
+            </Button>
+            <Button Grid.Column="2" Classes="item-action" Margin="4,0,0,0" Click="OpenEdit" ToolTip.Tip="Edit Series">
+              <i:Icon Value="fa7-solid fa7-pen"/>
+            </Button>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="badge selection" IsVisible="{CompiledBinding IsSelected}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
+        <i:Icon Value="fa7-solid fa7-check"/>
+      </Border>
+      <Border Classes="badge favorite" IsVisible="{CompiledBinding IsFavorite}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" ToolTip.Tip="Favorite">
+        <i:Icon Value="fa7-solid fa7-star"/>
+      </Border>
+      <Border Classes="badge complete" IsVisible="{CompiledBinding IsComplete}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,14" ToolTip.Tip="Complete">
+        <i:Icon Value="fa7-solid fa7-trophy"/>
+      </Border>
+
+      <!-- Progress along the bottom edge -->
+      <ProgressBar VerticalAlignment="Bottom" Height="6" MinHeight="6" CornerRadius="0"
+                   Minimum="0" Maximum="{CompiledBinding MaxVolumeCount}" Value="{CompiledBinding CurVolumeCount}"
+                   Background="#CC000000" Foreground="{DynamicResource TsundokuSeriesProgressBarColor}" IsHitTestVisible="False"/>
+    </Panel>
+  </Border>
+</controls:SeriesItemControl>

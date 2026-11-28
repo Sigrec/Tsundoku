@@ -132,3 +132,7 @@ indent_size = 2
 
 [*.md]
 trim_trailing_whitespace = false
+
+[*.cs]
+# Naming rule violations (IDE1006) only show in builds when the diagnostic has an explicit severity
+dotnet_diagnostic.IDE1006.severity = warning

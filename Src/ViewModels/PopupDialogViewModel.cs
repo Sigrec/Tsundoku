@@ -4,7 +4,7 @@ namespace Tsundoku.ViewModels;
 
 public sealed partial class PopupDialogViewModel(IUserService userService) : ViewModelBase(userService)
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     [Reactive] public partial string Title { get; set; }
     [Reactive] public partial string InfoText { get; set; }
     [Reactive] public partial string Icon { get; set; }

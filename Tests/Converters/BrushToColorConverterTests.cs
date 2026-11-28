@@ -8,14 +8,14 @@ namespace Tsundoku.Tests.Converters;
 [Parallelizable(ParallelScope.All)]
 public class BrushToColorConverterTests
 {
-    private static readonly BrushToColorConverter Converter = BrushToColorConverter.Instance;
+    private static readonly BrushToColorConverter _converter = BrushToColorConverter.Instance;
 
     [Test]
     public void Convert_SolidColorBrush_ReturnsItsColor()
     {
         SolidColorBrush brush = new(Colors.Red);
 
-        object result = Converter.Convert(brush, typeof(Color), null!, CultureInfo.InvariantCulture);
+        object result = _converter.Convert(brush, typeof(Color), null!, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo(Colors.Red));
     }
@@ -25,7 +25,7 @@ public class BrushToColorConverterTests
     {
         Color color = Colors.Blue;
 
-        object result = Converter.Convert(color, typeof(Color), null!, CultureInfo.InvariantCulture);
+        object result = _converter.Convert(color, typeof(Color), null!, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo(Colors.Blue));
     }
@@ -33,7 +33,7 @@ public class BrushToColorConverterTests
     [Test]
     public void Convert_NullValue_ReturnsTransparent()
     {
-        object result = Converter.Convert(null!, typeof(Color), null!, CultureInfo.InvariantCulture);
+        object result = _converter.Convert(null!, typeof(Color), null!, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo(Colors.Transparent));
     }
@@ -41,7 +41,7 @@ public class BrushToColorConverterTests
     [Test]
     public void Convert_UnsupportedType_ReturnsTransparent()
     {
-        object result = Converter.Convert("not a brush", typeof(Color), null!, CultureInfo.InvariantCulture);
+        object result = _converter.Convert("not a brush", typeof(Color), null!, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo(Colors.Transparent));
     }
@@ -51,7 +51,7 @@ public class BrushToColorConverterTests
     {
         SolidColorBrush brush = new(Colors.Green);
 
-        object result = Converter.ConvertBack(brush, typeof(ISolidColorBrush), null!, CultureInfo.InvariantCulture);
+        object result = _converter.ConvertBack(brush, typeof(ISolidColorBrush), null!, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.SameAs(brush));
     }
@@ -61,7 +61,7 @@ public class BrushToColorConverterTests
     {
         Color color = Colors.Purple;
 
-        object result = Converter.ConvertBack(color, typeof(ISolidColorBrush), null!, CultureInfo.InvariantCulture);
+        object result = _converter.ConvertBack(color, typeof(ISolidColorBrush), null!, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.TypeOf<SolidColorBrush>());
         Assert.That(((SolidColorBrush)result).Color, Is.EqualTo(Colors.Purple));
@@ -70,7 +70,7 @@ public class BrushToColorConverterTests
     [Test]
     public void ConvertBack_NullValue_ReturnsTransparentBrush()
     {
-        object result = Converter.ConvertBack(null!, typeof(ISolidColorBrush), null!, CultureInfo.InvariantCulture);
+        object result = _converter.ConvertBack(null!, typeof(ISolidColorBrush), null!, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.TypeOf<SolidColorBrush>());
         Assert.That(((SolidColorBrush)result).Color, Is.EqualTo(Colors.Transparent));
@@ -79,7 +79,7 @@ public class BrushToColorConverterTests
     [Test]
     public void ConvertBack_UnsupportedType_ReturnsTransparentBrush()
     {
-        object result = Converter.ConvertBack(42, typeof(ISolidColorBrush), null!, CultureInfo.InvariantCulture);
+        object result = _converter.ConvertBack(42, typeof(ISolidColorBrush), null!, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.TypeOf<SolidColorBrush>());
         Assert.That(((SolidColorBrush)result).Color, Is.EqualTo(Colors.Transparent));
@@ -91,7 +91,7 @@ public class BrushToColorConverterTests
         Color custom = Color.FromArgb(128, 64, 32, 16);
         SolidColorBrush brush = new(custom);
 
-        object result = Converter.Convert(brush, typeof(Color), null!, CultureInfo.InvariantCulture);
+        object result = _converter.Convert(brush, typeof(Color), null!, CultureInfo.InvariantCulture);
 
         Assert.That(result, Is.EqualTo(custom));
     }

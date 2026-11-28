@@ -6,11 +6,11 @@ namespace Tsundoku.Helpers;
 
 public static class EnumExtensions
 {
-    private static readonly ConcurrentDictionary<Enum, string> MemberValueCache = new();
+    private static readonly ConcurrentDictionary<Enum, string> _memberValueCache = new();
 
     public static string GetEnumMemberValue(this Enum value)
     {
-        return MemberValueCache.GetOrAdd(value, static key => key.GetType()
+        return _memberValueCache.GetOrAdd(value, static key => key.GetType()
             .GetField(key.ToString())
             ?.GetCustomAttribute<EnumMemberAttribute>()
             ?.Value ?? key.ToString());

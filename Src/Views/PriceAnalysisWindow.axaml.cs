@@ -16,17 +16,17 @@ namespace Tsundoku.Views;
 
 public sealed partial class PriceAnalysisWindow : ReactiveWindow<PriceAnalysisViewModel>, IManagedWindow
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     public bool IsOpen { get; set; }
     public bool Manga;
     public readonly MasterScrape _scrape = new(StockStatusFilter.EXCLUDE_NONE_FILTER) { SkipUnavailableSites = true };
-    private Region CurRegion;
+    private Region _curRegion;
 
     public PriceAnalysisWindow(PriceAnalysisViewModel viewModel)
     {
         InitializeComponent();
         ViewModel = viewModel;
-        CurRegion = viewModel.CurrentUser.Region;
+        _curRegion = viewModel.CurrentUser.Region;
 
         this.ConfigureHideOnClose(onClosing: () => SearchTextBox.Text = string.Empty);
 
@@ -100,14 +100,14 @@ public sealed partial class PriceAnalysisWindow : ReactiveWindow<PriceAnalysisVi
                 memberships |= Membership.KinokuniyaUSA;
             _scrape.Memberships = memberships;
 
-            LOGGER.Info("Started Scrape For {Scenario}", scrapeScenario);
+            _logger.Info("Started Scrape For {Scenario}", scrapeScenario);
 
             await _scrape.InitializeScrapeAsync(
                 title: searchTitle,
                 bookType: MangaButton.IsChecked is not null && MangaButton.IsChecked.Value ? BookType.Manga : BookType.LightNovel,
                 websiteList
             );
-            LOGGER.Info("Scrape Finished");
+            _logger.Info("Scrape Finished");
 
             ViewModel.AnalyzedList.Clear();
             ViewModel.AnalyzedList.AddRange(_scrape.GetResults());
@@ -116,33 +116,33 @@ public sealed partial class PriceAnalysisWindow : ReactiveWindow<PriceAnalysisVi
             {
                 if (err is SiteUnavailableException)
                 {
-                    LOGGER.Info("{Site} skipped — unreachable", site);
+                    _logger.Info("{Site} skipped — unreachable", site);
                 }
                 else if (err is SiteScrapeException)
                 {
-                    LOGGER.Warn(err, "{Site} scrape failed", site);
+                    _logger.Warn(err, "{Site} scrape failed", site);
                 }
                 else
                 {
-                    LOGGER.Warn(err, "{Site} reported an unexpected error", site);
+                    _logger.Warn(err, "{Site} reported an unexpected error", site);
                 }
             }
         }
         catch (OperationCanceledException)
         {
-            LOGGER.Info("Price Analysis Scrape {Scenario} was cancelled", scrapeScenario);
+            _logger.Info("Price Analysis Scrape {Scenario} was cancelled", scrapeScenario);
         }
         catch (ScrapeBrowserLaunchException ex)
         {
-            LOGGER.Error(ex, "Playwright failed to launch — JavaScript-rendered sites cannot run");
+            _logger.Error(ex, "Playwright failed to launch — JavaScript-rendered sites cannot run");
         }
         catch (ArgumentException ex)
         {
-            LOGGER.Warn(ex, "Price Analysis Scrape {Scenario} rejected (bad input)", scrapeScenario);
+            _logger.Warn(ex, "Price Analysis Scrape {Scenario} rejected (bad input)", scrapeScenario);
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Price Analysis Scrape {Scenario} Failed", scrapeScenario);
+            _logger.Error(ex, "Price Analysis Scrape {Scenario} Failed", scrapeScenario);
         }
         finally
         {
@@ -169,9 +169,9 @@ public sealed partial class PriceAnalysisWindow : ReactiveWindow<PriceAnalysisVi
         if (RegionComboBox.SelectedItem is string selectedRegion)
         {
             Region newRegion = MangaAndLightNovelWebScrape.Helpers.GetRegionFromString(selectedRegion);
-            CurRegion = newRegion;
+            _curRegion = newRegion;
             ViewModel!.UpdateUserRegion(newRegion);
-            LOGGER.Info("Region Changed to {}", selectedRegion);
+            _logger.Info("Region Changed to {}", selectedRegion);
         }
     }
 
@@ -179,7 +179,7 @@ public sealed partial class PriceAnalysisWindow : ReactiveWindow<PriceAnalysisVi
     {
         if (sender is not ListBox listBox) { return; }
         string[] list = [.. listBox.SelectedItems!.AsValueEnumerable().Cast<string>()];
-        ViewModel!.WebsitesSelected = list.Length != 0 && MangaAndLightNovelWebScrape.Helpers.IsWebsiteListValid(CurRegion, list);
+        ViewModel!.WebsitesSelected = list.Length != 0 && MangaAndLightNovelWebScrape.Helpers.IsWebsiteListValid(_curRegion, list);
     }
 
     private async void OpenSiteLinkAsync(object sender, PointerPressedEventArgs args)

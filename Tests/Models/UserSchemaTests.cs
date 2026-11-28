@@ -6,7 +6,19 @@ namespace Tsundoku.Tests.Models;
 [Parallelizable(ParallelScope.All)]
 public class UserSchemaTests
 {
-    private static readonly string[] RemovedKeys =
+    [Test]
+    public void SchemaVersionText_RoundTripsWithInvariantDot()
+    {
+        string text = Tsundoku.ViewModels.ViewModelBase.SCHEMA_VERSION_TEXT;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(text, Does.Contain("."));
+            Assert.That(double.Parse(text, System.Globalization.CultureInfo.InvariantCulture), Is.EqualTo(Tsundoku.ViewModels.ViewModelBase.SCHEMA_VERSION));
+        }
+    }
+
+    private static readonly string[] _removedKeys =
     [
         "SeriesProgressBGColor", "SeriesEditPaneBGColor",
         "SeriesEditPaneButtonsBGColor", "SeriesEditPaneButtonsBGHoverColor",
@@ -17,7 +29,7 @@ public class UserSchemaTests
         "SeriesNotesBGColor", "SeriesNotesBorderColor", "SeriesNotesTextColor"
     ];
 
-    private static readonly string[] AddedKeys =
+    private static readonly string[] _addedKeys =
     [
         "SeriesCardBorderColor", "StatusAndBookTypeBorderColor",
         "SeriesCoverBGColor", "SeriesCardButtonBGColor",
@@ -33,7 +45,7 @@ public class UserSchemaTests
         User.UpdateSchemaVersion(userData, isImport: true);
 
         JsonObject theme = userData["SavedThemes"]!.AsArray()[0]!.AsObject();
-        foreach (string key in RemovedKeys)
+        foreach (string key in _removedKeys)
         {
             Assert.That(theme.ContainsKey(key), Is.False, $"Expected key '{key}' to be removed");
         }
@@ -47,7 +59,7 @@ public class UserSchemaTests
         User.UpdateSchemaVersion(userData, isImport: true);
 
         JsonObject theme = userData["SavedThemes"]!.AsArray()[0]!.AsObject();
-        foreach (string key in AddedKeys)
+        foreach (string key in _addedKeys)
         {
             Assert.That(theme.ContainsKey(key), Is.True, $"Expected key '{key}' to be added");
         }
@@ -119,7 +131,7 @@ public class UserSchemaTests
         // Capture the state after first migration
         JsonObject themeAfterFirst = userData["SavedThemes"]!.AsArray()[0]!.AsObject();
         Dictionary<string, string> valuesAfterFirst = [];
-        foreach (string key in AddedKeys)
+        foreach (string key in _addedKeys)
         {
             valuesAfterFirst[key] = themeAfterFirst[key]!.GetValue<string>();
         }
@@ -131,11 +143,11 @@ public class UserSchemaTests
         JsonObject themeAfterSecond = userData["SavedThemes"]!.AsArray()[0]!.AsObject();
         using (Assert.EnterMultipleScope())
         {
-            foreach (string key in AddedKeys)
+            foreach (string key in _addedKeys)
             {
                 Assert.That(themeAfterSecond[key]!.GetValue<string>(), Is.EqualTo(valuesAfterFirst[key]), $"Key '{key}' changed on second run");
             }
-            foreach (string key in RemovedKeys)
+            foreach (string key in _removedKeys)
             {
                 Assert.That(themeAfterSecond.ContainsKey(key), Is.False, $"Removed key '{key}' reappeared on second run");
             }
@@ -144,13 +156,13 @@ public class UserSchemaTests
     }
 
     [Test]
-    public void V62Migration_UpdatesDataVersionTo6Point2()
+    public void V62Migration_UpdatesDataVersionToCurrentSchema()
     {
         JsonNode userData = CreatePreV62UserData();
 
         User.UpdateSchemaVersion(userData, isImport: true);
 
-        Assert.That(userData["DataVersion"]!.GetValue<double>(), Is.EqualTo(6.2));
+        Assert.That(userData["DataVersion"]!.GetValue<double>(), Is.EqualTo(Tsundoku.ViewModels.ViewModelBase.SCHEMA_VERSION));
     }
 
     [Test]
@@ -168,11 +180,11 @@ public class UserSchemaTests
             JsonObject theme = themes[i]!.AsObject();
             using (Assert.EnterMultipleScope())
             {
-                foreach (string key in RemovedKeys)
+                foreach (string key in _removedKeys)
                 {
                     Assert.That(theme.ContainsKey(key), Is.False, $"Theme {i}: expected key '{key}' to be removed");
                 }
-                foreach (string key in AddedKeys)
+                foreach (string key in _addedKeys)
                 {
                     Assert.That(theme.ContainsKey(key), Is.True, $"Theme {i}: expected key '{key}' to be added");
                 }
@@ -198,7 +210,7 @@ public class UserSchemaTests
             };
 
             // Add the 15 keys that should be removed
-            foreach (string key in RemovedKeys)
+            foreach (string key in _removedKeys)
             {
                 theme[key] = "#ff000000";
             }

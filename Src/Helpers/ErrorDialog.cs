@@ -13,7 +13,7 @@ namespace Tsundoku.Helpers;
 /// </summary>
 public static class ErrorDialog
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     public static async Task ShowAsync(Window owner, string title, string summary, Exception exception)
     {
@@ -113,7 +113,7 @@ public static class ErrorDialog
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to show the error dialog");
+            _logger.Error(ex, "Failed to show the error dialog");
         }
     }
 
@@ -138,7 +138,7 @@ public static class ErrorDialog
         }
         catch (Exception ex)
         {
-            LOGGER.Warn(ex, "Failed to open folder {Folder}", folder);
+            _logger.Warn(ex, "Failed to open folder {Folder}", folder);
         }
     }
 }

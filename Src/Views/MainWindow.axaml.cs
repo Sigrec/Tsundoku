@@ -5,8 +5,6 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
-using System.ComponentModel;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Media.Imaging;
 using System.Reactive.Linq;
@@ -25,7 +23,7 @@ namespace Tsundoku.Views;
 
 public sealed partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private readonly IUserService _userService;
     private readonly IApiHealthCheckService _apiHealthCheckService;
     private readonly IPopupDialogService _popupDialogService;
@@ -35,7 +33,7 @@ public sealed partial class MainWindow : ReactiveWindow<MainWindowViewModel>
     private readonly Lazy<PriceAnalysisWindow> _priceAnalysisWindow;
     private readonly Lazy<CollectionStatsWindow> _collectionStatsWindow;
     private readonly Lazy<UserNotesWindow> _userNotesWindow;
-    private WindowState previousWindowState;
+    private WindowState _previousWindowState;
     private CancellationTokenSource? _notificationCts;
     private bool _isShuttingDown;
     private bool _aniListDown;
@@ -102,7 +100,22 @@ public sealed partial class MainWindow : ReactiveWindow<MainWindowViewModel>
                 .SelectMany(status => Observable.FromAsync(ct => HandleApiStatusChangeAsync(status, ct)))
                 .Subscribe(
                     onNext: static _ => { },
-                    onError: ex => LOGGER.Error(ex, "API status handler faulted"))
+                    onError: ex => _logger.Error(ex, "API status handler faulted"))
+                .DisposeWith(disposables);
+
+            _apiHealthCheckService.IsAniListAvailable
+                .ObserveOn(TsundokuSchedulers.MainThread)
+                .Subscribe(BulkEditBar.SetRefreshEnabled)
+                .DisposeWith(disposables);
+
+            ViewModel.CardViews.WhenAnyValue(x => x.CardView)
+                .ObserveOn(TsundokuSchedulers.MainThread)
+                .Subscribe(ApplyCardView)
+                .DisposeWith(disposables);
+
+            ViewModel.CardViews.WhenAnyValue(x => x.CoverCardWidth)
+                .ObserveOn(TsundokuSchedulers.MainThread)
+                .Subscribe(_ => ApplyCoverSize())
                 .DisposeWith(disposables);
 
             _apiHealthCheckService.Start();
@@ -116,18 +129,18 @@ KeyDown += async (s, e) =>
             {
                 if (WindowState != WindowState.FullScreen)
                 {
-                    previousWindowState = WindowState;
+                    _previousWindowState = WindowState;
                     WindowState = WindowState.FullScreen;
                     await ToggleNotificationPopup("To Exit Fullscreen Press F11");
                 }
                 else if (WindowState == WindowState.FullScreen)
                 {
-                    WindowState = previousWindowState;
+                    WindowState = _previousWindowState;
                 }
             }
             else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.P) // Take Screenshot
             {
-                LOGGER.Info("Saving Screenshot of Collection for \"{ThemeName} Theme\"", ViewModel.CurrentTheme.ThemeName);
+                _logger.Info("Saving Screenshot of Collection for \"{ThemeName} Theme\"", ViewModel.CurrentTheme.ThemeName);
                 await ScreenCaptureWindows();
             }
             else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.S) // Save User Data
@@ -137,11 +150,11 @@ KeyDown += async (s, e) =>
             }
             else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.F)
             {
-                AdvancedSearchPopup.IsVisible = !AdvancedSearchPopup.IsVisible;
-                if (AdvancedSearchPopup.IsVisible)
-                {
-                    await ToggleNotificationPopup($"To Exit Advanced Search Press CTRL+F, Esc, or Click Anywhere");
-                }
+                await ToggleAdvancedSearchAsync();
+            }
+            else if (e.KeyModifiers == KeyModifiers.Control && e.Key is >= Key.D1 and <= Key.D5) // Switch card view
+            {
+                ViewModel.CardViews.CardViewIndex = e.Key - Key.D1;
             }
             else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.N) // Open Add Series
             {
@@ -149,7 +162,7 @@ KeyDown += async (s, e) =>
             }
             else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.E) // Edit hovered series
             {
-                Series? target = Controls.SeriesCardDisplay.HoveredSeries;
+                Series? target = Controls.SeriesHover.Current;
                 if (target is not null)
                 {
                     await ViewModel.CreateEditSeriesDialog(target);
@@ -161,7 +174,7 @@ KeyDown += async (s, e) =>
             }
             else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.R) // Refresh hovered series
             {
-                Series? target = Controls.SeriesCardDisplay.HoveredSeries;
+                Series? target = Controls.SeriesHover.Current;
                 if (target is not null)
                 {
                     await ToggleNotificationPopup($"Refreshing \"{target.Titles.Values.FirstOrDefault() ?? "series"}\"");
@@ -176,7 +189,28 @@ KeyDown += async (s, e) =>
             {
                 AdvancedSearchPopup.IsVisible = false;
             }
+            else if (e.Key == Key.Escape && ViewModel.BulkEdit.HasSelection) // Clear bulk selection
+            {
+                ViewModel.BulkEdit.Clear();
+            }
+            else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.A) // Select all visible series
+            {
+                ViewModel.BulkEdit.SelectAllVisible();
+            }
+            else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.Z && ViewModel.BulkEdit.CanUndo) // Undo last bulk edit
+            {
+                await ToggleNotificationPopup(ViewModel.BulkEdit.Undo());
+            }
         };
+
+        BulkEditBar.NotificationRequested += async (_, message) => await ToggleNotificationPopup(message);
+        BulkEditBar.RefreshRequested += async (_, _) => await RefreshSelectedSeriesAsync();
+        BulkEditBar.TrashRequested += async (_, _) => await TrashSelectedSeriesAsync();
+        BulkEditBar.NewShelfRequested += async (_, _) => await NewCustomShelfFromSelectionAsync();
+
+        DragDrop.AddDragOverHandler(ShelfPane, OnShelfDragOver);
+        DragDrop.AddDragLeaveHandler(ShelfPane, OnShelfDragLeave);
+        DragDrop.AddDropHandler(ShelfPane, OnShelfDrop);
 
         Closing += (s, e) =>
         {
@@ -219,12 +253,12 @@ KeyDown += async (s, e) =>
             rtb.Render(this);
             rtb.Save(finalScreenshotPath, PngBitmapEncoderOptions.Default);
 
-            LOGGER.Info("Screenshot saved to: {Path}", finalScreenshotPath);
+            _logger.Info("Screenshot saved to: {Path}", finalScreenshotPath);
             await ToggleNotificationPopup($"Saved Screenshot for \"{baseFileNameWithoutExtension}\"");
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to capture or save screenshot to {Path}", finalScreenshotPath);
+            _logger.Error(ex, "Failed to capture or save screenshot to {Path}", finalScreenshotPath);
             await ToggleNotificationPopup($"Unable to Save Screenshot for \"{baseFileNameWithoutExtension}\"");
         }
     }
@@ -243,6 +277,55 @@ KeyDown += async (s, e) =>
     }
 
     public async void ShowNotification(string notiText) => await ToggleNotificationPopup(notiText);
+
+    private async Task TrashSelectedSeriesAsync()
+    {
+        int count = ViewModel!.BulkEdit.SelectedCount;
+        if (count == 0) return;
+
+        int hidden = ViewModel.BulkEdit.HiddenCount;
+        string hiddenNote = hidden > 0 ? $"\n\n{hidden} of them are hidden by the current filter." : string.Empty;
+        bool confirmed = await _popupDialogService.ConfirmAsync(
+            "Move to Trash",
+            "fa7-solid fa7-trash",
+            $"Move {count} selected series to the trash? You can restore them from the trash, or press Ctrl+Z right away.{hiddenNote}",
+            this);
+        if (!confirmed) return;
+
+        await ToggleNotificationPopup(ViewModel.BulkEdit.Trash());
+    }
+
+    private async Task RefreshSelectedSeriesAsync()
+    {
+        List<Series> selected = ViewModel!.BulkEdit.GetSelectedSeries();
+        if (selected.Count == 0) return;
+
+        ILoadingDialogService loadingDialogService = App.ServiceProvider!.GetRequiredService<ILoadingDialogService>();
+        int refreshed = 0;
+        await loadingDialogService.ShowCancellableAsync("Refreshing Selected Series", async (vm, ct) =>
+        {
+            vm.ProgressMaximum = selected.Count;
+            vm.ProgressValue = 0;
+            foreach (Series series in selected)
+            {
+                if (ct.IsCancellationRequested) break;
+                vm.StatusText = $"Refreshing {series.Titles[TsundokuLanguage.Romaji]}";
+                try
+                {
+                    await ViewModel.RefreshSeries(series);
+                    refreshed++;
+                }
+                catch (Exception ex)
+                {
+                    _logger.Error(ex, "Failed to refresh {Title} during bulk refresh", series.Titles[TsundokuLanguage.Romaji]);
+                }
+                vm.ProgressValue++;
+            }
+            ViewModel.SaveUserData();
+        }, this);
+
+        await ToggleNotificationPopup($"Refreshed {refreshed} of {selected.Count} series");
+    }
 
     private async Task ToggleNotificationPopup(string notiText)
     {
@@ -380,7 +463,7 @@ KeyDown += async (s, e) =>
         if (LanguageSelector.SelectedItem is TsundokuLanguage selectedItem)
         {
             ViewModel!.UpdateUserLanguage(selectedItem);
-            LOGGER.Info("Changed Language to {Lang}", selectedItem);
+            _logger.Info("Changed Language to {Lang}", selectedItem);
         }
     }
 
@@ -399,7 +482,7 @@ KeyDown += async (s, e) =>
     {
         if (SortSelector.SelectedItem is string selectedItem)
         {
-            LOGGER.Debug("Changing Sort to {sort}", selectedItem);
+            _logger.Debug("Changing Sort to {sort}", selectedItem);
             ViewModel!.SelectedSort = selectedItem.GetEnumValueFromMemberValue(TsundokuSort.TitleAZ);
         }
     }
@@ -421,7 +504,7 @@ KeyDown += async (s, e) =>
     {
         if (ThemeListItems.SelectedItem is TsundokuTheme selectedTheme)
         {
-            LOGGER.Debug("Changing Theme to {theme}", selectedTheme.ThemeName);
+            _logger.Debug("Changing Theme to {theme}", selectedTheme.ThemeName);
             _userService.SetCurrentTheme(selectedTheme);
         }
     }
@@ -434,7 +517,7 @@ KeyDown += async (s, e) =>
         if (CollectionFilterSelector.SelectedItem is string selectedItem)
         {
             TsundokuFilter filter = selectedItem.GetEnumValueFromMemberValue(TsundokuFilter.None);
-            LOGGER.Debug("Changing Filter to {filter}", filter);
+            _logger.Debug("Changing Filter to {filter}", filter);
             ViewModel!.SelectedFilter = filter;
             ClearFilterButton.IsVisible = filter != TsundokuFilter.None;
         }
@@ -446,14 +529,14 @@ KeyDown += async (s, e) =>
         ViewModel!.SelectedFilter = TsundokuFilter.None;
         ViewModel.SelectedFilterIndex = -1;
         ClearFilterButton.IsVisible = false;
-        LOGGER.Debug("Cleared Filter");
+        _logger.Debug("Cleared Filter");
     }
 
     private void PublisherFilterChanged(object sender, SelectionChangedEventArgs e)
     {
         if (PublisherFilterSelector.SelectedItem is string selectedPublisher)
         {
-            LOGGER.Debug("Changing Publisher Filter to {publisher}", selectedPublisher);
+            _logger.Debug("Changing Publisher Filter to {publisher}", selectedPublisher);
             ViewModel!.SelectedPublisher = selectedPublisher;
         }
         else
@@ -466,7 +549,7 @@ KeyDown += async (s, e) =>
     {
         PublisherFilterSelector.SelectedItem = null;
         ViewModel!.SelectedPublisher = string.Empty;
-        LOGGER.Debug("Cleared Publisher Filter");
+        _logger.Debug("Cleared Publisher Filter");
     }
 
     /// <summary>
@@ -493,29 +576,20 @@ KeyDown += async (s, e) =>
         }
         else
         {
-            LOGGER.Warn("User selected multiple files for user icon.");
+            _logger.Warn("User selected multiple files for user icon.");
         }
     }
 
-    /// <summary>
-    /// Opens my PayPal for users to donate if they want to
-    /// </summary>
-    private void OpenDonationLink(object sender, RoutedEventArgs args)
+    private async Task ToggleAdvancedSearchAsync()
     {
-        LOGGER.Info("Opening PayPal Donation Link");
-        try
+        AdvancedSearchPopup.IsVisible = !AdvancedSearchPopup.IsVisible;
+        if (AdvancedSearchPopup.IsVisible)
         {
-            Process.Start(new ProcessStartInfo("https://www.paypal.com/donate/?business=JAYCVEJGDF4GY&no_recurring=0&item_name=Help+keep+Tsundoku+Supported+into+the+Future%21&currency_code=USD") { UseShellExecute = true });
-        }
-        catch (Win32Exception noBrowser)
-        {
-            LOGGER.Error(noBrowser.Message);
-        }
-        catch (Exception other)
-        {
-            LOGGER.Error(other.Message);
+            await ToggleNotificationPopup($"To Exit Advanced Search Press CTRL+F, Esc, or Click Anywhere");
         }
     }
+
+    private async void ToggleAdvancedSearch(object? sender, RoutedEventArgs args) => await ToggleAdvancedSearchAsync();
 
     /// <summary>
     /// Copies the title of the series when clicked om
@@ -536,7 +610,7 @@ KeyDown += async (s, e) =>
         if (sender is Button { DataContext: Series curSeries } && curSeries.CurVolumeCount < curSeries.MaxVolumeCount)
         {
             curSeries.CurVolumeCount += 1;
-            LOGGER.Info("Added 1 Volume to {title}", curSeries.Titles[TsundokuLanguage.Romaji]);
+            _logger.Info("Added 1 Volume to {title}", curSeries.Titles[TsundokuLanguage.Romaji]);
         }
     }
 
@@ -548,7 +622,7 @@ KeyDown += async (s, e) =>
         if (sender is Button { DataContext: Series curSeries } && curSeries.CurVolumeCount >= 1)
         {
             curSeries.CurVolumeCount -= 1;
-            LOGGER.Info("Removed 1 Volume from {title}", curSeries.Titles[TsundokuLanguage.Romaji]);
+            _logger.Info("Removed 1 Volume from {title}", curSeries.Titles[TsundokuLanguage.Romaji]);
         }
     }
 
@@ -637,15 +711,15 @@ KeyDown += async (s, e) =>
             await _popupDialogService.ShowAsync(
                 "Empty Filter",
                 "fa7-solid fa7-circle-exclamation",
-                "Add at least one filter chip before saving as a shelf.",
+                "Add at least one filter chip before saving as a smart shelf.",
                 this);
             return;
         }
 
         string? name = await _popupDialogService.InputAsync(
-            "Save Filter as Shelf",
+            "Save Filter as Smart Shelf",
             "fa7-solid fa7-bookmark",
-            "Name for this shelf:",
+            "Name for this smart shelf:",
             this);
 
         if (string.IsNullOrWhiteSpace(name)) return;
@@ -657,17 +731,17 @@ KeyDown += async (s, e) =>
         }
         catch (Exception ex)
         {
-            LOGGER.Warn(ex, "Failed to save shelf");
+            _logger.Warn(ex, "Failed to save shelf");
             await _popupDialogService.ShowAsync("Invalid Name", "fa7-solid fa7-triangle-exclamation", ex.Message, this);
         }
     }
 
     private async void RenameShelf(object sender, RoutedEventArgs args)
     {
-        if (sender is not MenuItem { Tag: SavedShelf shelf }) return;
+        if (sender is not Control { Tag: SavedShelf shelf }) return;
 
         string? newName = await _popupDialogService.InputAsync(
-            "Rename Shelf",
+            "Rename Smart Shelf",
             "fa7-solid fa7-pen-to-square",
             $"New name for '{shelf.Name}':",
             this);
@@ -680,10 +754,12 @@ KeyDown += async (s, e) =>
         }
         catch (Exception ex)
         {
-            LOGGER.Warn(ex, "Failed to rename shelf");
+            _logger.Warn(ex, "Failed to rename shelf");
             await _popupDialogService.ShowAsync("Invalid Name", "fa7-solid fa7-triangle-exclamation", ex.Message, this);
         }
     }
+
+    private void ClearShelfClicked(object sender, RoutedEventArgs args) => ViewModel!.SelectedShelf = null;
 
     private async void DeleteShelf(object sender, RoutedEventArgs args)
     {
@@ -692,9 +768,9 @@ KeyDown += async (s, e) =>
         args.Handled = true;
 
         bool confirmed = await _popupDialogService.ConfirmAsync(
-            "Delete Shelf",
+            "Delete Smart Shelf",
             "fa7-solid fa7-trash-can",
-            $"Delete shelf '{shelf.Name}'?",
+            $"Delete smart shelf '{shelf.Name}'? Only the saved filter is removed.",
             this);
 
         if (confirmed)

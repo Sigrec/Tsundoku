@@ -12,7 +12,7 @@ namespace Tsundoku.Helpers;
 /// </summary>
 public static class SingleLinePasteHelper
 {
-    private static readonly char[] LineBreakChars = ['\r', '\n'];
+    private static readonly char[] _lineBreakChars = ['\r', '\n'];
 
     public static void Register() => TextBox.PastingFromClipboardEvent.AddClassHandler<TextBox>(OnPastingFromClipboard);
 
@@ -20,7 +20,7 @@ public static class SingleLinePasteHelper
     {
         return string.IsNullOrEmpty(text)
             ? string.Empty
-            : string.Join(' ', text.Split(LineBreakChars, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            : string.Join(' ', text.Split(_lineBreakChars, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }
 
     private static async void OnPastingFromClipboard(TextBox textBox, RoutedEventArgs e)

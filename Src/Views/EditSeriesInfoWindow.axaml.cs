@@ -16,12 +16,12 @@ namespace Tsundoku.Views;
 
 public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfoViewModel>
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private readonly BitmapHelper _bitmapHelper;
     private readonly MainWindowViewModel _mainWindowViewModel;
     private readonly IApiHealthCheckService _apiHealthCheckService;
     private readonly IPopupDialogService _popupDialogService;
-    private bool _IsInitialized = false;
+    private bool _isInitialized = false;
     private SeriesSnapshot? _snapshotBeforeEdit;
     private SeriesSnapshot? _snapshotAfterRevert;
     private IDisposable? _aniListAvailabilitySubscription;
@@ -57,7 +57,7 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
         Opened += (s, e) =>
         {
             ApplyCurrentSeries();
-            _IsInitialized = true;
+            _isInitialized = true;
 
             // Disable refresh if AniList is down
             _aniListAvailabilitySubscription?.Dispose();
@@ -86,11 +86,11 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
             }
 
             _mainWindowViewModel.ChangeCover(ViewModel.Series, newCover);
-            LOGGER.Info("Changed Cover for {RomajiTitle}", ViewModel.Series.Titles[TsundokuLanguage.Romaji]);
+            _logger.Info("Changed Cover for {RomajiTitle}", ViewModel.Series.Titles[TsundokuLanguage.Romaji]);
         }
         else
         {
-            LOGGER.Warn("{Path} is not a valid Image URL", path);
+            _logger.Warn("{Path} is not a valid Image URL", path);
         }
     }
 
@@ -126,7 +126,7 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to change cover from link");
+            _logger.Error(ex, "Failed to change cover from link");
             await _popupDialogService.ShowAsync("Error", "fa7-solid fa7-circle-exclamation", "Failed to change cover image.", this);
         }
         finally
@@ -155,7 +155,7 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
         }
         else
         {
-            LOGGER.Warn("User selected multiple files for user icon");
+            _logger.Warn("User selected multiple files for user icon");
         }
     }
     
@@ -187,7 +187,7 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
             uint oldVolumesRead = ViewModel.Series.VolumesRead;
             ViewModel.Series.VolumesRead = newVolumesRead;
             VolumesReadMaskedTextBox.Clear();
-            LOGGER.Info("Updated Volumes Read for {Title} from {Old} to {New}", ViewModel.Series.Titles[TsundokuLanguage.Romaji], oldVolumesRead, newVolumesRead);
+            _logger.Info("Updated Volumes Read for {Title} from {Old} to {New}", ViewModel.Series.Titles[TsundokuLanguage.Romaji], oldVolumesRead, newVolumesRead);
         }
     }
 
@@ -201,7 +201,7 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
             ratingVal = decimal.Round(ratingVal, 1);
             ViewModel.Series.Rating = ratingVal;
             RatingMaskedTextBox.Clear();
-            LOGGER.Info("Updated Rating for {Title} to {Rating}/10.0", ViewModel.Series.Titles[TsundokuLanguage.Romaji], ratingVal);
+            _logger.Info("Updated Rating for {Title} to {Rating}/10.0", ViewModel.Series.Titles[TsundokuLanguage.Romaji], ratingVal);
         }
     }
 
@@ -218,7 +218,7 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
                 decimal oldValue = ViewModel.Series.Value;
                 ViewModel.Series.Value = newValue;
                 ValueMaskedTextBox.Clear();
-                LOGGER.Info("Updated Value for {Title} from {Old} to {New}", ViewModel.Series.Titles[TsundokuLanguage.Romaji], oldValue, newValue);
+                _logger.Info("Updated Value for {Title} from {Old} to {New}", ViewModel.Series.Titles[TsundokuLanguage.Romaji], oldValue, newValue);
             }
         }
     }
@@ -231,20 +231,20 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
             string oldPublisher = ViewModel.Series.Publisher;
             ViewModel.Series.Publisher = publisherText;
             PublisherTextBox.Clear();
-            LOGGER.Info("Updated Publisher for {Title} from {Old} to {New}", ViewModel.Series.Titles[TsundokuLanguage.Romaji], oldPublisher, publisherText);
+            _logger.Info("Updated Publisher for {Title} from {Old} to {New}", ViewModel.Series.Titles[TsundokuLanguage.Romaji], oldPublisher, publisherText);
         }
     }
 
     private void GenreSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (!_IsInitialized || (e.AddedItems.Count == 0 && e.RemovedItems.Count == 0))
+        if (!_isInitialized || (e.AddedItems.Count == 0 && e.RemovedItems.Count == 0))
         {
             return;
         }
 
         HashSet<SeriesGenre> curGenres = ViewModel!.GetCurrentGenresSelected();
 
-        LOGGER.Info(
+        _logger.Info(
             "Updating Genres for {RomajiTitle} from [{OldGenres}] to [{NewGenres}]",
             ViewModel.Series.Titles[TsundokuLanguage.Romaji],
             string.Join(", ", ViewModel.Series.Genres),
@@ -259,12 +259,12 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
     /// </summary>
     private void DemographicChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_IsInitialized && DemographicComboBox.IsDropDownOpen)
+        if (_isInitialized && DemographicComboBox.IsDropDownOpen)
         {
             SeriesDemographic newDemographic = DemographicComboBox.SelectedItem is null ? SeriesDemographic.Unknown : (SeriesDemographic)DemographicComboBox.SelectedItem;
             ViewModel!.Series.Demographic = newDemographic;
 
-            LOGGER.Info(
+            _logger.Info(
                 "Changed Demographic for {RomajiTitle} to {Demographic}",
                 ViewModel.Series.Titles[TsundokuLanguage.Romaji],
                 newDemographic
@@ -288,7 +288,7 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to refresh series {Title}", ViewModel!.Series.Titles[TsundokuLanguage.Romaji]);
+            _logger.Error(ex, "Failed to refresh series {Title}", ViewModel!.Series.Titles[TsundokuLanguage.Romaji]);
             await _popupDialogService.ShowAsync("Error", "fa7-solid fa7-circle-exclamation", $"Failed to refresh series.", this);
         }
         finally
@@ -467,6 +467,12 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
         }
     }
 
+    private async void OpenVolumesOwnedAsync(object? sender, RoutedEventArgs args)
+    {
+        if (ViewModel?.Series is null) return;
+        await VolumesOwnedWindow.ShowForAsync(ViewModel.Series, ViewModel.CurrentUser.Language, this);
+    }
+
     private async void MarkSeriesComplete(object sender, RoutedEventArgs args)
     {
         if (ViewModel?.Series is null) return;
@@ -484,7 +490,7 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
 
         if (series.CurVolumeCount == series.MaxVolumeCount) return;
 
-        series.CurVolumeCount = series.MaxVolumeCount;
+        series.MarkMainRunComplete();
         AppLog.CreateLogger<EditSeriesInfoWindow>()
             .SeriesMarkedComplete(series.Titles[TsundokuLanguage.Romaji], series.MaxVolumeCount);
     }
@@ -502,12 +508,12 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
         // If either field was non‐empty but failed to parse, log a warning and stop:
         if (!string.IsNullOrWhiteSpace(curText) && !hasCur)
         {
-            LOGGER.Warn("{CurText} is not a valid ushort input for current volume", curText);
+            _logger.Warn("{CurText} is not a valid ushort input for current volume", curText);
             return;
         }
         if (!string.IsNullOrWhiteSpace(maxText) && !hasMax)
         {
-            LOGGER.Warn("{MaxText} is not a valid ushort input for max volume", maxText);
+            _logger.Warn("{MaxText} is not a valid ushort input for max volume", maxText);
             return;
         }
 
@@ -525,9 +531,13 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
             ViewModel!.Series.UpdateCurVolumeCount(newCur, CurVolumeMaskedTextBox.Clear);
         }
         // Only “max” was provided:
-        else if (hasMax)
+        else if (hasMax && !ViewModel!.Series.UpdateMaxVolumeCount(newMax, MaxVolumeMaskedTextBox.Clear))
         {
-            ViewModel!.Series.UpdateMaxVolumeCount(newMax, MaxVolumeMaskedTextBox.Clear);
+            _ = _popupDialogService.ShowAsync(
+                "Max Volumes Too Low",
+                "fa7-solid fa7-circle-exclamation",
+                $"Max volumes can't be {newMax} because you own volume {VolumeMath.HighestMain(ViewModel.Series.OwnedVolumes)}. Unmark the higher volumes in Volumes Owned first.",
+                this);
         }
     }
 

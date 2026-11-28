@@ -9,7 +9,7 @@ namespace Tsundoku.ViewModels;
 /// </summary>
 public sealed partial class ThemeSettingsViewModel : ViewModelBase
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     [Reactive] public partial bool IsSaveThemeButtonEnabled { get; set; }
     [Reactive] public partial bool IsGenerateThemeButtonEnabled { get; set; } = false;
     [Reactive] public partial uint SelectedThemeIndex { get; set; }
@@ -27,7 +27,7 @@ public sealed partial class ThemeSettingsViewModel : ViewModelBase
         if (SelectedThemeIndex != index)
         {
             SelectedThemeIndex = _userService.GetCurrentThemeIndex();
-            LOGGER.Debug("Updated Selected Theme Index to {val}", SelectedThemeIndex);
+            _logger.Debug("Updated Selected Theme Index to {val}", SelectedThemeIndex);
         }
     }
 

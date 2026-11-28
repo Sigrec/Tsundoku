@@ -3,10 +3,24 @@
 namespace Tsundoku.Services;
 
 /// <summary>
-/// Custom Discord RPC logger that suppresses known noisy internal exceptions.
+/// Custom Discord RPC logger that suppresses a known harmless library exception.
 /// </summary>
+/// <remarks>
+/// DiscordRPC throws a NullReferenceException in <c>Assets.Merge</c> when Discord echoes our presence
+/// back; it only affects the library's cached copy of the presence, which Tsundoku never reads. The
+/// library reports one exception as three separate Error calls (a header naming the exception type,
+/// the exception message, then the stack trace), so the header is held until the stack trace shows
+/// whether it is that known case. Anything else is logged in full.
+/// </remarks>
 internal sealed class FilteredDiscordLogger : DiscordRPC.Logging.ILogger
 {
+    private const string ExceptionHeaderPrefix = "Unhandled Exception while processing event:";
+    private const string KnownFailingFrame = "Assets.Merge";
+
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
+    private readonly Lock _gate = new();
+    private readonly List<string> _pending = [];
+
     public DiscordRPC.Logging.LogLevel Level { get; set; } = DiscordRPC.Logging.LogLevel.Error;
 
     public void Trace(string message, params object[] args) { }
@@ -16,74 +30,108 @@ internal sealed class FilteredDiscordLogger : DiscordRPC.Logging.ILogger
     public void Error(string message, params object[] args)
     {
         string formatted = args.Length > 0 ? string.Format(message, args) : message;
-        if (formatted.Contains("Assets.Merge", StringComparison.Ordinal)) return;
-        if (formatted.Contains("Object reference not set", StringComparison.Ordinal)) return;
-        LogManager.GetCurrentClassLogger().Error("DiscordRPC: {Message}", formatted);
+        lock (_gate)
+        {
+            if (formatted.StartsWith(ExceptionHeaderPrefix, StringComparison.Ordinal))
+            {
+                FlushPending();
+                _pending.Add(formatted);
+                return;
+            }
+
+            if (_pending.Count == 0)
+            {
+                _logger.Warn("DiscordRPC: {Message}", formatted);
+                return;
+            }
+
+            _pending.Add(formatted);
+            if (!formatted.TrimStart().StartsWith("at ", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            if (formatted.Contains(KnownFailingFrame, StringComparison.Ordinal))
+            {
+                _pending.Clear();
+            }
+            else
+            {
+                FlushPending();
+            }
+        }
+    }
+
+    private void FlushPending()
+    {
+        if (_pending.Count == 0) return;
+        _logger.Warn("DiscordRPC: {Message}", string.Join(Environment.NewLine, _pending));
+        _pending.Clear();
     }
 }
 
 public static class DiscordRP
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private static readonly Assets _staticAssets = new()
     {
         LargeImageKey = "rp_large_icon",
         LargeImageText = "Tsundoku"
     };
-    private static DiscordRpcClient? client;
-    private static string UserName = string.Empty;
+    private static DiscordRpcClient? _client;
+    private static string _userName = string.Empty;
     private static PresenceState _presence = new();
     private static Button[]? _cachedButtons;
     private static bool _buttonsDirty = true;
 
     public static void Initialize()
     {
-        if (client is not null && client.IsInitialized)
+        if (_client is not null && _client.IsInitialized)
         {
             return;
         }
 
         try
         {
-            client = new DiscordRpcClient("1050229234674696252")
+            _client = new DiscordRpcClient("1050229234674696252")
             {
                 Logger = new FilteredDiscordLogger()
             };
 
-            client.OnError += (_, e) => LOGGER.Error("DiscordRPC error {0}: {1}", e.Code, e.Message);
-            client.OnConnectionFailed += (_, e) => LOGGER.Error("DiscordRPC connection failed: {0}", e);
+            _client.OnError += (_, e) => _logger.Error("DiscordRPC error {0}: {1}", e.Code, e.Message);
+            _client.OnConnectionFailed += (_, e) => _logger.Error("DiscordRPC connection failed: {0}", e);
 
-            client.OnReady += (_, msg) =>
+            _client.OnReady += (_, msg) =>
             {
                 try
                 {
-                    UserName = msg.User.Username;
-                    LOGGER.Info("Connected to Discord with user: {0}", UserName);
+                    _userName = msg.User.Username;
+                    _logger.Info("Connected to Discord with user: {0}", _userName);
                 }
                 catch (Exception ex)
                 {
-                    LOGGER.Error(ex, "Error in OnReady handler");
+                    _logger.Error(ex, "Error in OnReady handler");
                 }
             };
 
-            client.Initialize();
+            _client.Initialize();
             SetPresence();
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to initialize Discord Rich Presence. Discord may not be running.");
-            client?.Dispose();
-            client = null;
+            _logger.Error(ex, "Failed to initialize Discord Rich Presence. Discord may not be running.");
+            _client?.Dispose();
+            _client = null;
         }
     }
 
     public static void Deinitialize()
     {
-        if (client is not null && !client.IsDisposed)
+        if (_client is not null && !_client.IsDisposed)
         {
-            LOGGER.Info("Disconnected from Discord with user: {0}", UserName);
-            client.Dispose();
-            client = null;
+            _logger.Info("Disconnected from Discord with user: {0}", _userName);
+            _client.Dispose();
+            _client = null;
         }
     }
 
@@ -93,7 +141,7 @@ public static class DiscordRP
         bool refreshTimestamp = true,
         Button? additionalButton = null)
     {
-        if (client is null || !client.IsInitialized)
+        if (_client is null || !_client.IsInitialized)
         {
             return;
         }
@@ -120,7 +168,7 @@ public static class DiscordRP
         }
         if (additionalButton is not null)
         {
-            LOGGER.Debug("Adding additional button");
+            _logger.Debug("Adding additional button");
             _presence.Buttons.Add(additionalButton);
             _buttonsDirty = true;
         }
@@ -130,7 +178,7 @@ public static class DiscordRP
 
     private static void ResetPresence()
     {
-        if (client is null || !client.IsInitialized || client.IsDisposed)
+        if (_client is null || !_client.IsInitialized || _client.IsDisposed)
         {
             return;
         }
@@ -141,7 +189,7 @@ public static class DiscordRP
             _buttonsDirty = false;
         }
 
-        client.SetPresence(new RichPresence
+        _client.SetPresence(new RichPresence
         {
             Details = _presence.Details,
             State = _presence.State,
@@ -153,7 +201,7 @@ public static class DiscordRP
 
     public static void ClearPresence()
     {
-        if (client is null || !client.IsInitialized)
+        if (_client is null || !_client.IsInitialized)
         {
             return;
         }

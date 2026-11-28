@@ -21,7 +21,7 @@ namespace Tsundoku.ViewModels;
 /// </summary>
 public sealed partial class AddNewSeriesViewModel : ViewModelBase, IDisposable
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private readonly BitmapHelper _bitmapHelper;
     private readonly MangaDex _mangaDex;
     private readonly AniList _aniList;
@@ -212,7 +212,7 @@ public sealed partial class AddNewSeriesViewModel : ViewModelBase, IDisposable
         {
             try
             {
-                LOGGER.Debug("Adding New Series (Allow Dupe ?= {AllowDuplicate}) -> \"{Input}\" | \"{BookType}\" | {CurVolCount} | {MaxVolCount}\n{NewSeries}", allowDuplicate, input, bookType, curVolCount, maxVolCount, newSeries);
+                _logger.Debug("Adding New Series (Allow Dupe ?= {AllowDuplicate}) -> \"{Input}\" | \"{BookType}\" | {CurVolCount} | {MaxVolCount}\n{NewSeries}", allowDuplicate, input, bookType, curVolCount, maxVolCount, newSeries);
                 successfulAdd = _userService.AddSeries(newSeries, allowDuplicate);
                 if (!successfulAdd)
                 {
@@ -221,7 +221,7 @@ public sealed partial class AddNewSeriesViewModel : ViewModelBase, IDisposable
             }
             catch (Exception ex)
             {
-                LOGGER.Error(ex, "Error adding new Series to Collection");
+                _logger.Error(ex, "Error adding new Series to Collection");
                 newSeries?.Dispose();
                 returnMsg = ex.Message;
                 newSeries = null;

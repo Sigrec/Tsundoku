@@ -8,7 +8,7 @@ namespace Tsundoku.Helpers;
 /// </summary>
 public sealed class BitmapHelper
 {
-    private static readonly Logger LOGGER = LogManager.GetCurrentClassLogger();
+    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     internal static readonly RecyclableMemoryStreamManager StreamManager = new();
     private readonly IHttpClientFactory _httpClientFactory;
 
@@ -29,32 +29,32 @@ public sealed class BitmapHelper
     {
         if (string.IsNullOrWhiteSpace(sourceFilePath))
         {
-            LOGGER.Error("Provided source file path is null or empty: {SourceFilePath}", sourceFilePath);
+            _logger.Error("Provided source file path is null or empty: {SourceFilePath}", sourceFilePath);
             return null;
         }
 
         try
         {
-            LOGGER.Debug("Attempting to load image from local path: {SourceFilePath}", sourceFilePath);
+            _logger.Debug("Attempting to load image from local path: {SourceFilePath}", sourceFilePath);
             int targetWidth = LEFT_SIDE_CARD_WIDTH * BITMAP_SCALE;
             using FileStream fileStream = new(sourceFilePath, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 4096, options: FileOptions.SequentialScan);
             Bitmap decoded = Bitmap.DecodeToWidth(fileStream, targetWidth, BitmapInterpolationMode.HighQuality);
-            LOGGER.Debug("Image decoded at target width. Dimensions: {Width}x{Height}", decoded.PixelSize.Width, decoded.PixelSize.Height);
+            _logger.Debug("Image decoded at target width. Dimensions: {Width}x{Height}", decoded.PixelSize.Width, decoded.PixelSize.Height);
             return SaveBitmap(decoded, destinationCoverPath, sourceFilePath);
         }
         catch (FileNotFoundException)
         {
-            LOGGER.Error("Source file does not exist: {SourceFilePath}", sourceFilePath);
+            _logger.Error("Source file does not exist: {SourceFilePath}", sourceFilePath);
             return null;
         }
         catch (ArgumentException argEx)
         {
-            LOGGER.Error(argEx, "Invalid image format detected when loading from local path: {SourceFilePath}.", sourceFilePath);
+            _logger.Error(argEx, "Invalid image format detected when loading from local path: {SourceFilePath}.", sourceFilePath);
             return null;
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to load or process image from local path: {SourceFilePath}.", sourceFilePath);
+            _logger.Error(ex, "Failed to load or process image from local path: {SourceFilePath}.", sourceFilePath);
             return null;
         }
     }
@@ -70,24 +70,24 @@ public sealed class BitmapHelper
     {
         if (string.IsNullOrWhiteSpace(imageUrl))
         {
-            LOGGER.Warn("Provided image URL {url} is null or empty.", imageUrl);
+            _logger.Warn("Provided image URL {url} is null or empty.", imageUrl);
             return null;
         }
 
         if (!AppFileHelper.VALID_IMAGE_EXTENSIONS.Contains(Path.GetExtension(imageUrl)))
         {
-            LOGGER.Warn("Provided image URL {url} is not a '.png', 'jpg' or '.jpeg'", imageUrl);
+            _logger.Warn("Provided image URL {url} is not a '.png', 'jpg' or '.jpeg'", imageUrl);
             return null;
         }
 
         if (!Uri.TryCreate(imageUrl, UriKind.Absolute, out Uri? imageUri) ||
                 (imageUri.Scheme != Uri.UriSchemeHttp && imageUri.Scheme != Uri.UriSchemeHttps))
         {
-            LOGGER.Warn("Cover URL '{ImageUrl}' is not a valid absolute URI or has an unsupported scheme. Cannot download image.", imageUrl);
+            _logger.Warn("Cover URL '{ImageUrl}' is not a valid absolute URI or has an unsupported scheme. Cannot download image.", imageUrl);
             return null;
         }
 
-        LOGGER.Debug("Attempting to download image from: {ResolvedImageUrl}", imageUri.OriginalString);
+        _logger.Debug("Attempting to download image from: {ResolvedImageUrl}", imageUri.OriginalString);
 
         try
         {
@@ -96,7 +96,7 @@ public sealed class BitmapHelper
 
             if (!response.IsSuccessStatusCode)
             {
-                LOGGER.Error("Failed to download image. Status: {StatusCode} from {Url}", response.StatusCode, imageUri.OriginalString);
+                _logger.Error("Failed to download image. Status: {StatusCode} from {Url}", response.StatusCode, imageUri.OriginalString);
                 return null;
             }
 
@@ -107,16 +107,16 @@ public sealed class BitmapHelper
 
             int targetWidth = LEFT_SIDE_CARD_WIDTH * BITMAP_SCALE;
             Bitmap decoded = Bitmap.DecodeToWidth(buffer, targetWidth, BitmapInterpolationMode.HighQuality);
-            LOGGER.Debug("Bitmap decoded at target width. Dimensions: {Width}x{Height}", decoded.PixelSize.Width, decoded.PixelSize.Height);
+            _logger.Debug("Bitmap decoded at target width. Dimensions: {Width}x{Height}", decoded.PixelSize.Width, decoded.PixelSize.Height);
             return SaveBitmap(decoded, destinationCoverPath, imageUri.OriginalString);
         }
         catch (ArgumentException argEx)
         {
-            LOGGER.Error(argEx, "Invalid image format detected when creating bitmap from downloaded data from {ResolvedImageUrl}.", imageUri.OriginalString);
+            _logger.Error(argEx, "Invalid image format detected when creating bitmap from downloaded data from {ResolvedImageUrl}.", imageUri.OriginalString);
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Error processing or saving image downloaded from {ResolvedImageUrl} to {NewPath}.", imageUri.OriginalString, destinationCoverPath);
+            _logger.Error(ex, "Error processing or saving image downloaded from {ResolvedImageUrl} to {NewPath}.", imageUri.OriginalString, destinationCoverPath);
         }
 
         return null;
@@ -138,16 +138,16 @@ public sealed class BitmapHelper
             if (!string.IsNullOrWhiteSpace(directory) && !Directory.Exists(directory))
             {
                 Directory.CreateDirectory(directory);
-                LOGGER.Debug("Created directory: {DirectoryPath}", directory);
+                _logger.Debug("Created directory: {DirectoryPath}", directory);
             }
 
             bitmap.Save(savePath, PngBitmapEncoderOptions.Default);
-            LOGGER.Info("Successfully saved cover image to: {SavePath} from {Source}.", savePath, sourceIdentifier);
+            _logger.Info("Successfully saved cover image to: {SavePath} from {Source}.", savePath, sourceIdentifier);
             return bitmap;
         }
         catch (Exception ex)
         {
-            LOGGER.Error(ex, "Failed to save bitmap from {SourceIdentifier} to {SavePath}.", sourceIdentifier, savePath);
+            _logger.Error(ex, "Failed to save bitmap from {SourceIdentifier} to {SavePath}.", sourceIdentifier, savePath);
             bitmap.Dispose();
             return null;
         }
@@ -168,7 +168,7 @@ public sealed class BitmapHelper
     {
         if (image is null)
         {
-            LOGGER.Warn("Attempted to convert a null Avalonia Bitmap to PNG byte array asynchronously. Returning an empty array.");
+            _logger.Warn("Attempted to convert a null Avalonia Bitmap to PNG byte array asynchronously. Returning an empty array.");
             return [];
         }
 
@@ -184,7 +184,7 @@ public sealed class BitmapHelper
             }
             catch (Exception ex)
             {
-                LOGGER.Error(ex, "Failed to convert Avalonia Bitmap to PNG byte array in background task.");
+                _logger.Error(ex, "Failed to convert Avalonia Bitmap to PNG byte array in background task.");
                 return [];
             }
         });
