@@ -44,7 +44,7 @@ public class CardViewModelTests
             Assert.That(userData["ShelfGrouping"]!.GetValue<string>(), Is.EqualTo(nameof(ShelfGrouping.Status)));
             Assert.That(userData["CoverCardWidth"]!.GetValue<double>(), Is.EqualTo(User.DefaultCoverCardWidth));
             Assert.That(userData["CustomShelves"]!.AsArray(), Is.Empty);
-            Assert.That(userData["DataVersion"]!.GetValue<double>(), Is.EqualTo(7.0));
+            Assert.That(userData["DataVersion"]!.GetValue<double>(), Is.EqualTo(Tsundoku.ViewModels.ViewModelBase.SCHEMA_VERSION));
         }
     }
 
@@ -68,6 +68,27 @@ public class CardViewModelTests
         User.UpdateSchemaVersion(userData, isImport: true);
 
         Assert.That(userData["CustomShelves"]!.AsArray(), Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public void V71Migration_FlagsCoverRerender_WhenCollectionHasSeries()
+    {
+        JsonObject userData = CreateV69UserData();
+        userData["UserCollection"]!.AsArray().Add(new JsonObject { ["Cover"] = "a.png" });
+
+        User.UpdateSchemaVersion(userData, isImport: true);
+
+        Assert.That(userData["CoverRerenderPending"]!.GetValue<bool>(), Is.True);
+    }
+
+    [Test]
+    public void V71Migration_SkipsCoverRerender_ForEmptyCollection()
+    {
+        JsonObject userData = CreateV69UserData();
+
+        User.UpdateSchemaVersion(userData, isImport: true);
+
+        Assert.That(userData["CoverRerenderPending"]!.GetValue<bool>(), Is.False);
     }
 
     #endregion
@@ -98,6 +119,20 @@ public class CardViewModelTests
 
         Assert.That(user.Display, Is.EqualTo("List"));
     }
+
+    #endregion
+
+    #region Cover size
+
+    [TestCase(170, 160)]
+    [TestCase(175, 180)]
+    [TestCase(120, 120)]
+    [TestCase(260, 260)]
+    [TestCase(50, 120)]
+    [TestCase(400, 260)]
+    [TestCase(131, 140)]
+    public void SnapCoverCardWidth_ClampsAndRoundsToStep(double width, double expected) =>
+        Assert.That(User.SnapCoverCardWidth(width), Is.EqualTo(expected));
 
     #endregion
 

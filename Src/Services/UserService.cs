@@ -454,9 +454,11 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
 
     /// <summary>
     /// Resolves cover file paths, renames non-PNG fallbacks to .png, and recycles orphaned cover files.
-    /// Does NOT materialize bitmaps — those are lazy-loaded per card via <see cref="LoadSeriesCover"/>.
+    /// Covers of series in the trash are kept, so restoring a series brings its cover back; they're
+    /// deleted when the series is purged. Does NOT materialize bitmaps — those are lazy-loaded per card
+    /// via <see cref="LoadSeriesCover"/>.
     /// </summary>
-    private static void SyncCoverFilesAndCleanupOrphans(SourceCache<Series, Guid> userCollection)
+    private static void SyncCoverFilesAndCleanupOrphans(SourceCache<Series, Guid> userCollection, IEnumerable<string> trashedCovers)
     {
         string[] coverFilesList = [ ..Directory
             .EnumerateFiles(AppFileHelper.GetCoversFolderPath(), "*.*", SearchOption.TopDirectoryOnly)];
@@ -517,31 +519,30 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
                 }
             }
 
-            HashSet<string> covers = [ ..innerCache.Items
-                .AsValueEnumerable()
-                .Select(series => series.Cover)
-                .Where(cover => !string.IsNullOrWhiteSpace(cover))];
+            string[] collectionCovers = [.. innerCache.Items.Select(series => series.Cover)];
 
             // Only clean up orphaned covers if the collection is non-empty
             // (prevents wiping all covers when loading a corrupted/empty user file)
-            if (covers.Count == 0)
+            if (!collectionCovers.Any(cover => !string.IsNullOrWhiteSpace(cover)))
             {
                 _logger.Warn("Collection is empty — skipping orphaned cover cleanup to prevent data loss");
                 return;
             }
 
-            // Recycle files not referenced by any series in the collection
-            foreach (string filePath in coverFilesList)
+            foreach (string filePath in FindOrphanedCoverFiles(coverFilesList, collectionCovers.Concat(trashedCovers)))
             {
-                string fileName = Path.GetFileName(filePath);
-                if (!covers.Contains(fileName))
-                {
-                    AppFileHelper.RecycleFile(filePath);
-                }
+                AppFileHelper.RecycleFile(filePath);
             }
         });
 
         _logger.Info("Cover file sync complete (lazy load enabled)");
+    }
+
+    /// <summary>Cover files whose name isn't used by any of <paramref name="keptCovers"/> (collection and trash covers).</summary>
+    public static IEnumerable<string> FindOrphanedCoverFiles(IEnumerable<string> coverFiles, IEnumerable<string> keptCovers)
+    {
+        HashSet<string> kept = new(keptCovers.Where(cover => !string.IsNullOrWhiteSpace(cover)), StringComparer.OrdinalIgnoreCase);
+        return coverFiles.Where(filePath => !kept.Contains(Path.GetFileName(filePath)));
     }
 
     private static Bitmap GenerateCoverBitmap(Series series, string fullCoverPath, bool isPngExtension)
@@ -590,7 +591,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             }
             _userCollectionSourceCache.Clear();
             _userCollectionSourceCache.AddOrUpdate(user!.UserCollection);
-            SyncCoverFilesAndCleanupOrphans(_userCollectionSourceCache);
+            SyncCoverFilesAndCleanupOrphans(_userCollectionSourceCache, (user.TrashedSeries ?? []).Select(t => t.Series.Cover));
         }
         if (user!.SavedShelves is not null)
         {
@@ -1011,7 +1012,7 @@ public sealed partial class UserService : ReactiveObject, IUserService, IDisposa
             return false;
         }
 
-        bool shouldRefreshCover = originalSeries.IsCoverImageEmpty() || (GetCurrentUserSnapshot()?.RefreshCovers ?? false);
+        bool shouldRefreshCover = originalSeries.IsCoverImageEmpty() || ((GetCurrentUserSnapshot()?.RefreshCovers ?? false) && !originalSeries.IsCustomCover);
         originalSeries.UpdateFrom(refreshedSeries, shouldRefreshCover);
 
         UpdateUser(static _ => { });

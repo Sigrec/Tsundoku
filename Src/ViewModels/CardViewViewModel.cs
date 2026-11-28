@@ -32,11 +32,18 @@ public sealed partial class CardViewViewModel : ViewModelBase, IDisposable
     [Reactive] public partial CardViewMode CardView { get; set; } = CardViewMode.Standard;
     [Reactive] public partial ShelfGrouping ShelfGrouping { get; set; } = ShelfGrouping.Status;
     [Reactive] public partial double CoverCardWidth { get; set; } = User.DefaultCoverCardWidth;
+    [Reactive] public partial double ShelfBookWidth { get; set; } = User.DefaultShelfBookWidth;
 
     /// <summary>The shelves shown in Shelf view, updated in place so unchanged covers are kept.</summary>
     public ObservableCollection<ShelfGroup> ShelfGroups { get; } = [];
 
     public double CoverCardHeight => Math.Round(CoverCardWidth * 1.5);
+
+    /// <summary>Height of a Shelf view book's cover, keeping the 2:3 cover shape.</summary>
+    public double ShelfBookHeight => Math.Round(ShelfBookWidth * 1.5);
+
+    /// <summary>A Covers view item's full height: the cover plus the volume strip under it.</summary>
+    public double CoverItemHeight => CoverCardHeight + Constants.COVER_STRIP_GAP + Constants.COVER_STRIP_HEIGHT;
 
     /// <summary><see cref="CardView"/> as an index, for the view switcher.</summary>
     public int CardViewIndex
@@ -103,10 +110,21 @@ public sealed partial class CardViewViewModel : ViewModelBase, IDisposable
             .DisposeWith(_disposables);
 
         this.WhenAnyValue(x => x.CoverCardWidth)
-            .Do(_ => this.RaisePropertyChanged(nameof(CoverCardHeight)))
+            .Do(_ =>
+            {
+                this.RaisePropertyChanged(nameof(CoverCardHeight));
+                this.RaisePropertyChanged(nameof(CoverItemHeight));
+            })
             .Skip(1)
             .Throttle(TimeSpan.FromMilliseconds(400))
             .Subscribe(width => _userService.UpdateUser(u => u.CoverCardWidth = width))
+            .DisposeWith(_disposables);
+
+        this.WhenAnyValue(x => x.ShelfBookWidth)
+            .Do(_ => this.RaisePropertyChanged(nameof(ShelfBookHeight)))
+            .Skip(1)
+            .Throttle(TimeSpan.FromMilliseconds(400))
+            .Subscribe(width => _userService.UpdateUser(u => u.ShelfBookWidth = width))
             .DisposeWith(_disposables);
 
         IObservable<Unit> visibleChanges = FromCollectionChanged(_visibleSeries);
@@ -140,7 +158,8 @@ public sealed partial class CardViewViewModel : ViewModelBase, IDisposable
         _loadedUser = user;
         CardView = user.CardView;
         ShelfGrouping = user.ShelfGrouping;
-        CoverCardWidth = Math.Clamp(user.CoverCardWidth, User.MinCoverCardWidth, User.MaxCoverCardWidth);
+        CoverCardWidth = User.SnapCoverCardWidth(user.CoverCardWidth);
+        ShelfBookWidth = User.SnapShelfBookWidth(user.ShelfBookWidth);
 
         CustomShelves.Clear();
         foreach (CustomShelf shelf in user.CustomShelves ?? [])

@@ -79,6 +79,17 @@ public class SeriesItemControlTests
     }
 
     [AvaloniaTest]
+    public void CoverCard_CountPill_HidesTrophyUntilComplete()
+    {
+        SeriesCoverCard card = Show(new SeriesCoverCard { Width = 170, Height = 255 }, CreateSeries(cur: 4, max: 10));
+
+        Border countPill = card.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "CountPill");
+        Optris.Icons.Avalonia.Icon trophy = countPill.GetVisualDescendants().OfType<Optris.Icons.Avalonia.Icon>().Single();
+
+        Assert.That(trophy.IsVisible, Is.False);
+    }
+
+    [AvaloniaTest]
     public void ShelfBook_RemoveOnlyOnUsersShelves()
     {
         SeriesShelfBook book = Show(new SeriesShelfBook(), CreateSeries());
@@ -98,13 +109,15 @@ public class SeriesItemControlTests
         List<Border> badges = [.. card.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("badge"))];
         Border selection = badges.Single(b => b.Classes.Contains("selection"));
         Border favorite = badges.Single(b => b.Classes.Contains("favorite"));
-        Border complete = badges.Single(b => b.Classes.Contains("complete"));
+        Border countPill = card.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "CountPill");
+        Optris.Icons.Avalonia.Icon trophy = countPill.GetVisualDescendants().OfType<Optris.Icons.Avalonia.Icon>().Single();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(selection.IsVisible, Is.False);
             Assert.That(favorite.IsVisible, Is.True);
-            Assert.That(complete.IsVisible, Is.True);
+            Assert.That(trophy.IsVisible, Is.True);
+            Assert.That(countPill.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text), Does.Contain("10 / 10"));
         }
 
         series.IsSelected = true;

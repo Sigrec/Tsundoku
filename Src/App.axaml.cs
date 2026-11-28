@@ -165,6 +165,14 @@ public sealed partial class App : Application
                         t => _logger.Warn(t.Exception, "Discord RPC initialization failed"),
                         TaskContinuationOptions.OnlyOnFaulted);
 
+                    CoverRerenderService coverRerender = ServiceProvider.GetRequiredService<CoverRerenderService>();
+                    if (coverRerender.IsPending)
+                    {
+                        splash.UpdateStatus("Upgrading cover images");
+                        Progress<(int Done, int Total)> coverProgress = new(p => splash.UpdateStatus($"Upgrading cover images {p.Done} / {p.Total}"));
+                        await coverRerender.RerenderPendingAsync(coverProgress);
+                    }
+
                     splash.UpdateStatus("Applying theme");
                     IThemeResourceService themeResourceService = ServiceProvider.GetRequiredService<IThemeResourceService>();
                     TsundokuTheme? initialTheme = userService.GetCurrentThemeSnapshot();
@@ -196,6 +204,8 @@ public sealed partial class App : Application
 
                     mainWindow.Opened += async (_, _) =>
                     {
+                        await RenderingInfo.LogBackendAsync(mainWindow);
+
                         if (mainViewModel.ShouldShowChangelog())
                         {
                             await Task.Delay(500);
@@ -306,6 +316,7 @@ public sealed partial class App : Application
         services.AddSingleton<AniList>();
         services.AddSingleton<BulkEditViewModel>();
         services.AddSingleton<CardViewViewModel>();
+        services.AddSingleton<CoverRerenderService>();
         services.AddSingleton<MainWindowViewModel>();
 
         services.AddSingleton<IUserService, UserService>();
@@ -452,6 +463,15 @@ public sealed partial class App : Application
             Final = true
         };
         config.LoggingRules.Add(dropHttpClientChatter);
+
+        // 4) Drop HttpClientFactory handler-rotation chatter (expiry and cleanup cycles every few seconds).
+        //    The Microsoft.Extensions.Http filter in AddLogging doesn't apply, because AddNLog removes
+        //    logger-factory filters by default.
+        LoggingRule dropHttpClientFactoryChatter = new("Microsoft.Extensions.Http.*", NLog.LogLevel.Trace, NLog.LogLevel.Info, blackHole)
+        {
+            Final = true
+        };
+        config.LoggingRules.Add(dropHttpClientFactoryChatter);
 
         // --- Default catch-alls ---
         config.LoggingRules.Add(new LoggingRule("*", NLog.LogLevel.Info, NLog.LogLevel.Fatal, asyncWrapper));

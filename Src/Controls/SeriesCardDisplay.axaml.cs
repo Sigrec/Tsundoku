@@ -114,9 +114,16 @@ public sealed partial class SeriesCardDisplay : UserControl
     private static long _fadeBurstStartMilliseconds;
     private CancellationTokenSource? _fadeCancellation;
 
+    private static long _fadeSuppressedUntilMilliseconds;
+
+    /// <summary>Skips the per-card fade-in for <paramref name="duration"/>, while the window animates the cards itself.</summary>
+    public static void SuppressFadeIn(TimeSpan duration) =>
+        _fadeSuppressedUntilMilliseconds = Environment.TickCount64 + (long)duration.TotalMilliseconds;
+
     private static bool TryClaimFadeSlot()
     {
         long now = Environment.TickCount64;
+        if (now < _fadeSuppressedUntilMilliseconds) return false;
         if (now - _lastCardChangeMilliseconds > FadeQuietMilliseconds)
         {
             _fadeBurstStartMilliseconds = now;

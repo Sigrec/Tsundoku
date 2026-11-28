@@ -52,7 +52,7 @@
 - Quick volume increment/decrement buttons
 - Edit series info, refresh metadata, and change covers from URL or file
 - **Five card views** you can switch between at any time (`Ctrl+1` to `Ctrl+5`): Standard, Compact, Covers (with a size slider), List, and Shelf. The selection check, favorite star, and complete trophy badges look the same in every view, and selection works in all of them
-- **Shelf view** groups covers onto shelves by status, by format, by your Smart Shelves (saved filters, plus Favorites and Has Gaps), or onto **your own shelves**, which you create and fill by dragging covers or with Add to Shelf in the bulk edit bar
+- **Shelf view** groups covers onto shelves by status, by format, by your Smart Shelves (saved filters, plus Favorites and Has Gaps), or onto **your own shelves**, which you create and fill by selecting series and using Add to Shelf in the bulk edit bar
 - **Bulk edit**: Ctrl+click or Shift+click cards (Ctrl+A for everything shown) to set demographic, publisher, genres, rating, or favorites, mark series complete or read, refresh, or trash many series at once, with Ctrl+Z to undo
 
 ### Notes

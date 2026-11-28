@@ -37,13 +37,13 @@
           Height="{x:Static m:Constants.LIST_ROW_HEIGHT}"
           BorderThickness="0,0,0,1"
           Padding="12,6">
-    <Grid ColumnDefinitions="24,46,2.2*,1.4*,1*,96,120,170,52,24" ColumnSpacing="14">
+    <Grid ColumnDefinitions="24,50,2.2*,1.4*,1*,104,130,240,60,28" ColumnSpacing="14">
       <!-- Selected check, otherwise the favorite star -->
       <Panel VerticalAlignment="Center" HorizontalAlignment="Center">
         <Border Name="SelectionMark" Width="22" Height="22" CornerRadius="11" IsVisible="{CompiledBinding IsSelected}">
           <i:Icon Value="fa7-solid fa7-check" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TsundokuMenuBGColor}"/>
         </Border>
-        <i:Icon Value="fa7-solid fa7-star" FontSize="12" ToolTip.Tip="Favorite" Foreground="{DynamicResource TsundokuSeriesCardTitleColor}">
+        <i:Icon Value="fa7-solid fa7-star" FontSize="14" ToolTip.Tip="Favorite" Foreground="{DynamicResource TsundokuSeriesCardTitleColor}">
           <i:Icon.IsVisible>
             <MultiBinding Converter="{x:Static BoolConverters.And}">
               <Binding Path="IsFavorite"/>
@@ -53,12 +53,12 @@
         </i:Icon>
       </Panel>
 
-      <Border Grid.Column="1" Width="46" Height="64" CornerRadius="5" ClipToBounds="True" Cursor="Hand"
+      <Border Grid.Column="1" Width="50" Height="72" CornerRadius="5" ClipToBounds="True" Cursor="Hand"
               Background="{DynamicResource TsundokuSeriesCoverBGColor}" PointerPressed="OpenSiteLink" ToolTip.Tip="Open series page">
         <Image Source="{CompiledBinding CoverBitMap}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
       </Border>
 
-      <TextBlock Grid.Column="2" Classes="item-title" FontSize="14" MaxLines="2" TextWrapping="Wrap" Cursor="Hand" PointerPressed="CopyTitle" ToolTip.Tip="Click to copy the title">
+      <TextBlock Grid.Column="2" Classes="item-title" FontSize="16" MaxLines="2" TextWrapping="Wrap" Cursor="Hand" PointerPressed="CopyTitle" ToolTip.Tip="{Binding $self.Text}" controls:TrimmedTextToolTip.OnlyWhenTrimmed="True">
         <TextBlock.Text>
           <MultiBinding Converter="{StaticResource ConvertTitle}" Mode="OneWay">
             <Binding Path="Titles"/>
@@ -67,7 +67,7 @@
         </TextBlock.Text>
       </TextBlock>
 
-      <TextBlock Grid.Column="3" Classes="item-staff">
+      <TextBlock Grid.Column="3" Classes="item-staff" FontSize="14">
         <TextBlock.Text>
           <MultiBinding Converter="{StaticResource ConvertStaff}" Mode="OneWay">
             <Binding Path="Staff"/>
@@ -76,17 +76,17 @@
         </TextBlock.Text>
       </TextBlock>
 
-      <TextBlock Grid.Column="4" Classes="item-publisher" Text="{CompiledBinding Publisher}"/>
+      <TextBlock Grid.Column="4" Classes="item-publisher" FontSize="14" Text="{CompiledBinding Publisher}"/>
 
-      <Border Grid.Column="5" Classes="tag"><TextBlock Text="{CompiledBinding Status}"/></Border>
+      <Border Grid.Column="5" Classes="tag" Padding="8,2"><TextBlock FontSize="12" Text="{CompiledBinding Status}"/></Border>
 
       <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
-        <TextBlock Classes="count-main" Text="{CompiledBinding MainCountText}"/>
-        <TextBlock Classes="count-beyond" Text="{CompiledBinding BeyondMainText}" IsVisible="{CompiledBinding BeyondMainText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <TextBlock Classes="count-main" FontSize="15" Text="{CompiledBinding MainCountText}"/>
+        <TextBlock Classes="count-beyond" FontSize="12" Text="{CompiledBinding BeyondMainText}" IsVisible="{CompiledBinding BeyondMainText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
       </StackPanel>
 
       <Panel Grid.Column="7" VerticalAlignment="Center" Cursor="Hand" PointerPressed="OpenVolumesOwnedFromStrip" ToolTip.Tip="Click to mark which volumes you own">
-        <controls:VolumeStrip Height="16"
+        <controls:VolumeStrip Height="26"
                               OwnedVolumes="{CompiledBinding OwnedVolumes}"
                               SpecialVolumes="{CompiledBinding SpecialVolumes}"
                               ExtraVolumes="{CompiledBinding ExtraVolumes}"
@@ -99,10 +99,8 @@
       </Panel>
 
       <StackPanel Grid.Column="8" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-        <TextBlock FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TsundokuSeriesCardDescColor}"
+        <TextBlock FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TsundokuSeriesCardDescColor}"
                    Text="{CompiledBinding Rating, Converter={x:Static cv:RatingTextConverter.Instance}}"/>
-        <i:Icon Value="fa7-solid fa7-trophy" FontSize="11" IsVisible="{CompiledBinding IsComplete}" ToolTip.Tip="Complete"
-                Foreground="{DynamicResource TsundokuSeriesCardDescColor}" VerticalAlignment="Center"/>
       </StackPanel>
 
       <Button Grid.Column="9" Classes="item-action" Click="OpenEdit" ToolTip.Tip="Edit Series">

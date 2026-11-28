@@ -7,6 +7,7 @@
     xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
     xmlns:controls="clr-namespace:Tsundoku.Controls"
     x:Name="Root"
+    ClipToBounds="False"
     x:DataType="m:Series">
   <controls:SeriesItemControl.Resources>
     <cv:TitleLangConverter x:Key="ConvertTitle"/>
@@ -14,6 +15,17 @@
   </controls:SeriesItemControl.Resources>
   <controls:SeriesItemControl.Styles>
     <StyleInclude Source="avares://Tsundoku/Styles/SeriesItemStyles.axaml"/>
+    <!-- On hover the cover and its frame expand slightly from the center instead of lifting, drawn above neighbors -->
+    <Style Selector="Border.series-item">
+      <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
+      <Setter Property="RenderTransform" Value="scale(1)"/>
+    </Style>
+    <Style Selector="Border.series-item:pointerover">
+      <Setter Property="RenderTransform" Value="scale(1.05)"/>
+    </Style>
+    <Style Selector="controls|SeriesCoverCard:pointerover">
+      <Setter Property="ZIndex" Value="1"/>
+    </Style>
     <Style Selector="Border#Details">
       <Setter Property="Opacity" Value="0"/>
       <Setter Property="Transitions">
@@ -25,90 +37,122 @@
     <Style Selector="Border.series-item:pointerover Border#Details">
       <Setter Property="Opacity" Value="1"/>
     </Style>
-    <Style Selector="Border.series-item:pointerover Border.badge.complete">
+    <Style Selector="Border.series-item:pointerover Border#CountPill">
       <Setter Property="Opacity" Value="0"/>
     </Style>
   </controls:SeriesItemControl.Styles>
 
-  <Border Classes="series-item"
-          Classes.selected="{CompiledBinding IsSelected}"
-          Background="{DynamicResource TsundokuSeriesCoverBGColor}"
-          BorderThickness="2"
-          CornerRadius="10"
-          ClipToBounds="True">
-    <Panel>
-      <Image Source="{CompiledBinding CoverBitMap}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"
-             Cursor="Hand" PointerPressed="OpenSiteLink"/>
-      <StackPanel IsVisible="{CompiledBinding CoverBitMap, Converter={x:Static ObjectConverters.IsNull}}"
-                  VerticalAlignment="Center" Margin="10" Spacing="8">
-        <i:Icon Value="fa7-solid fa7-book" FontSize="26" Opacity="0.4" Foreground="{DynamicResource TsundokuSeriesCardTitleColor}"/>
-        <TextBlock Classes="item-title" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" TextTrimming="None" MaxLines="4">
-          <TextBlock.Text>
-            <MultiBinding Converter="{StaticResource ConvertTitle}" Mode="OneWay">
-              <Binding Path="Titles"/>
-              <Binding Path="Language" ElementName="Root"/>
-            </MultiBinding>
-          </TextBlock.Text>
-        </TextBlock>
-      </StackPanel>
+  <Grid RowDefinitions="*,Auto">
+    <Border Classes="series-item"
+            Classes.selected="{CompiledBinding IsSelected}"
+            Background="{DynamicResource TsundokuSeriesCoverBGColor}"
+            BorderThickness="2"
+            CornerRadius="10">
+      <Border CornerRadius="8" ClipToBounds="True">
+        <Panel>
+          <Image Source="{CompiledBinding CoverBitMap}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"
+                 Cursor="Hand" PointerPressed="OpenSiteLink"/>
+          <StackPanel IsVisible="{CompiledBinding CoverBitMap, Converter={x:Static ObjectConverters.IsNull}}"
+                      VerticalAlignment="Center" Margin="10" Spacing="8">
+            <i:Icon Value="fa7-solid fa7-book" FontSize="26" Opacity="0.4" Foreground="{DynamicResource TsundokuSeriesCardTitleColor}"/>
+            <TextBlock Classes="item-title" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" TextTrimming="None" MaxLines="4">
+              <TextBlock.Text>
+                <MultiBinding Converter="{StaticResource ConvertTitle}" Mode="OneWay">
+                  <Binding Path="Titles"/>
+                  <Binding Path="Language" ElementName="Root"/>
+                </MultiBinding>
+              </TextBlock.Text>
+            </TextBlock>
+          </StackPanel>
 
-      <!-- Hover details -->
-      <Border Name="Details" VerticalAlignment="Bottom" Padding="10,24,10,14">
-        <Border.Background>
-          <LinearGradientBrush StartPoint="0%,100%" EndPoint="0%,0%">
-            <GradientStop Offset="0" Color="#F2000000"/>
-            <GradientStop Offset="0.65" Color="#B3000000"/>
-            <GradientStop Offset="1" Color="#00000000"/>
-          </LinearGradientBrush>
-        </Border.Background>
-        <StackPanel Spacing="3">
-          <TextBlock FontSize="14" FontWeight="ExtraBold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
-                     Foreground="{DynamicResource TsundokuMenuTextColor}" Cursor="Hand" PointerPressed="CopyTitle" ToolTip.Tip="Click to copy the title">
-            <TextBlock.Text>
-              <MultiBinding Converter="{StaticResource ConvertTitle}" Mode="OneWay">
-                <Binding Path="Titles"/>
-                <Binding Path="Language" ElementName="Root"/>
-              </MultiBinding>
-            </TextBlock.Text>
-          </TextBlock>
-          <TextBlock FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TsundokuMenuTextColor}" Opacity="0.85">
-            <TextBlock.Text>
-              <MultiBinding Converter="{StaticResource ConvertStaff}" Mode="OneWay">
-                <Binding Path="Staff"/>
-                <Binding Path="Language" ElementName="Root"/>
-              </MultiBinding>
-            </TextBlock.Text>
-          </TextBlock>
-          <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4,0,0">
-            <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
-              <TextBlock FontSize="12" FontWeight="ExtraBold" Foreground="{DynamicResource TsundokuMenuTextColor}" Text="{CompiledBinding MainCountText}"/>
-              <TextBlock FontSize="11" FontWeight="ExtraBold" Foreground="{DynamicResource TsundokuSeriesSpecialVolumeColor}" Text="{CompiledBinding BeyondMainText}"
-                         IsVisible="{CompiledBinding BeyondMainText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          <!-- Hover details -->
+          <Border Name="Details" VerticalAlignment="Bottom" Padding="10,24,10,14">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,100%" EndPoint="0%,0%">
+                <GradientStop Offset="0" Color="#F2000000"/>
+                <GradientStop Offset="0.65" Color="#B3000000"/>
+                <GradientStop Offset="1" Color="#00000000"/>
+              </LinearGradientBrush>
+            </Border.Background>
+            <StackPanel Spacing="3">
+              <TextBlock FontSize="14" FontWeight="ExtraBold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                         Foreground="{DynamicResource TsundokuMenuTextColor}" Cursor="Hand" PointerPressed="CopyTitle" ToolTip.Tip="{Binding $self.Text}" controls:TrimmedTextToolTip.OnlyWhenTrimmed="True">
+                <TextBlock.Text>
+                  <MultiBinding Converter="{StaticResource ConvertTitle}" Mode="OneWay">
+                    <Binding Path="Titles"/>
+                    <Binding Path="Language" ElementName="Root"/>
+                  </MultiBinding>
+                </TextBlock.Text>
+              </TextBlock>
+              <TextBlock FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TsundokuMenuTextColor}" Opacity="0.85">
+                <TextBlock.Text>
+                  <MultiBinding Converter="{StaticResource ConvertStaff}" Mode="OneWay">
+                    <Binding Path="Staff"/>
+                    <Binding Path="Language" ElementName="Root"/>
+                  </MultiBinding>
+                </TextBlock.Text>
+              </TextBlock>
+              <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                  <TextBlock FontSize="12" FontWeight="ExtraBold" Foreground="{DynamicResource TsundokuMenuTextColor}" Text="{CompiledBinding MainCountText}"/>
+                  <TextBlock FontSize="11" FontWeight="ExtraBold" Foreground="{DynamicResource TsundokuSeriesSpecialVolumeColor}" Text="{CompiledBinding BeyondMainText}"
+                             IsVisible="{CompiledBinding BeyondMainText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+                <Button Grid.Column="1" Classes="item-action" Click="OpenVolumesOwned" ToolTip.Tip="Volumes Owned">
+                  <i:Icon Value="fa7-solid fa7-layer-group"/>
+                </Button>
+                <Button Grid.Column="2" Classes="item-action" Margin="4,0,0,0" Click="OpenEdit" ToolTip.Tip="Edit Series">
+                  <i:Icon Value="fa7-solid fa7-pen"/>
+                </Button>
+              </Grid>
             </StackPanel>
-            <Button Grid.Column="1" Classes="item-action" Click="OpenVolumesOwned" ToolTip.Tip="Volumes Owned">
-              <i:Icon Value="fa7-solid fa7-layer-group"/>
-            </Button>
-            <Button Grid.Column="2" Classes="item-action" Margin="4,0,0,0" Click="OpenEdit" ToolTip.Tip="Edit Series">
-              <i:Icon Value="fa7-solid fa7-pen"/>
-            </Button>
-          </Grid>
-        </StackPanel>
-      </Border>
+          </Border>
 
-      <Border Classes="badge selection" IsVisible="{CompiledBinding IsSelected}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
-        <i:Icon Value="fa7-solid fa7-check"/>
-      </Border>
-      <Border Classes="badge favorite" IsVisible="{CompiledBinding IsFavorite}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" ToolTip.Tip="Favorite">
-        <i:Icon Value="fa7-solid fa7-star"/>
-      </Border>
-      <Border Classes="badge complete" IsVisible="{CompiledBinding IsComplete}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,14" ToolTip.Tip="Complete">
-        <i:Icon Value="fa7-solid fa7-trophy"/>
-      </Border>
+          <Border Classes="badge selection" IsVisible="{CompiledBinding IsSelected}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
+            <i:Icon Value="fa7-solid fa7-check"/>
+          </Border>
+          <Border Classes="badge favorite" IsVisible="{CompiledBinding IsFavorite}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" ToolTip.Tip="Favorite">
+            <i:Icon Value="fa7-solid fa7-star"/>
+          </Border>
+          <!-- Volume count, with the trophy when complete -->
+          <Border Name="CountPill"
+                  HorizontalAlignment="Left"
+                  VerticalAlignment="Bottom"
+                  Margin="8,0,0,8"
+                  Padding="8,3"
+                  CornerRadius="11"
+                  Background="{DynamicResource TsundokuMenuBGColor}"
+                  BorderBrush="{DynamicResource TsundokuMenuButtonBorderColor}"
+                  BorderThickness="1"
+                  BoxShadow="0 2 6 0 #99000000"
+                  IsHitTestVisible="False">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <i:Icon Value="fa7-solid fa7-trophy" FontSize="11" VerticalAlignment="Center"
+                      IsVisible="{CompiledBinding IsComplete}"
+                      Foreground="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+              <TextBlock Text="{CompiledBinding MainCountText}" FontSize="12" FontWeight="ExtraBold" VerticalAlignment="Center"
+                         Foreground="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+              <TextBlock Text="{CompiledBinding BeyondMainText}" FontSize="11" FontWeight="ExtraBold" VerticalAlignment="Center"
+                         IsVisible="{CompiledBinding BeyondMainText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                         Foreground="{DynamicResource TsundokuSeriesSpecialVolumeColor}"/>
+            </StackPanel>
+          </Border>
 
-      <!-- Progress along the bottom edge -->
-      <ProgressBar VerticalAlignment="Bottom" Height="6" MinHeight="6" CornerRadius="0"
-                   Minimum="0" Maximum="{CompiledBinding MaxVolumeCount}" Value="{CompiledBinding CurVolumeCount}"
-                   Background="#CC000000" Foreground="{DynamicResource TsundokuSeriesProgressBarColor}" IsHitTestVisible="False"/>
+        </Panel>
+      </Border>
+    </Border>
+    <!-- Volumes, same segmented strip as the other views -->
+    <Panel Grid.Row="1" Margin="0,6,0,0" Cursor="Hand" PointerPressed="OpenVolumesOwnedFromStrip" ToolTip.Tip="Click to mark which volumes you own">
+      <controls:VolumeStrip Height="18"
+                            OwnedVolumes="{CompiledBinding OwnedVolumes}"
+                            SpecialVolumes="{CompiledBinding SpecialVolumes}"
+                            ExtraVolumes="{CompiledBinding ExtraVolumes}"
+                            MaxVolumeCount="{CompiledBinding MaxVolumeCount}"
+                            Track="{DynamicResource TsundokuSeriesProgressBarBGColor}"
+                            Fill="{DynamicResource TsundokuSeriesProgressBarColor}"
+                            Outline="{DynamicResource TsundokuSeriesProgressBarBorderColor}"
+                            SpecialFill="{DynamicResource TsundokuSeriesSpecialVolumeColor}"
+                            MissingFill="#E0605A"/>
     </Panel>
-  </Border>
+  </Grid>
 </controls:SeriesItemControl>

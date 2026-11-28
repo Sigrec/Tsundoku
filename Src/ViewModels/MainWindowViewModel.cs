@@ -285,7 +285,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             string.Empty,
             allowDuplicate: false,
             isRefresh: true,
-            isCoverImageRefresh: originalSeries.IsCoverImageEmpty() || (_userService.GetCurrentUserSnapshot()?.RefreshCovers ?? false),
+            isCoverImageRefresh: originalSeries.IsCoverImageEmpty() || ((_userService.GetCurrentUserSnapshot()?.RefreshCovers ?? false) && !originalSeries.IsCustomCover),
             coverPath: originalSeries.Cover);
 
         _userService.RefreshSeries(originalSeries, refreshedSeries);

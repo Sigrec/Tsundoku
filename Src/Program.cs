@@ -40,8 +40,14 @@ internal sealed class Program
             {
                 UseRegionDirtyRectClipping = true
             })
+            .With(new Win32PlatformOptions
+            {
+                // GPU first (Direct3D through ANGLE); the CPU only if no usable GPU is found.
+                RenderingMode = [Win32RenderingMode.AngleEgl, Win32RenderingMode.Software]
+            })
 #if DEBUG
             .LogToTrace()
+            .WithDeveloperTools()
 #endif
             .UseReactiveUI(builder => builder.WithExceptionHandler(Tsundoku.Helpers.UnhandledErrorReporter.ReactiveExceptionObserver));
     }

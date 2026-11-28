@@ -11,7 +11,7 @@ public static class Constants
     /// Bitmap storage scale factor for high-DPI displays.
     /// Covers and icons are stored at this multiplier of logical size.
     /// </summary>
-    public const byte BITMAP_SCALE = 2;
+    public const byte BITMAP_SCALE = 3;
 
     public const byte USER_ICON_WIDTH = 71;
     public const byte USER_ICON_HEIGHT = 71;
@@ -40,10 +40,12 @@ public static class Constants
     public const double COMPACT_CELL_HEIGHT = COMPACT_CARD_HEIGHT + (COMPACT_CARD_MARGIN * 2);
 
     public const double COVER_CARD_MARGIN = 8;
-    public const double LIST_ROW_HEIGHT = 78;
+    /// <summary>Height of the volume strip under each Covers view cover; matches SeriesCoverCard.axaml.</summary>
+    public const double COVER_STRIP_HEIGHT = 18;
+    /// <summary>Gap between a cover and its volume strip; matches SeriesCoverCard.axaml.</summary>
+    public const double COVER_STRIP_GAP = 6;
+    public const double LIST_ROW_HEIGHT = 88;
     public const double LIST_MAX_WIDTH = 1250;
-    public const double SHELF_BOOK_WIDTH = 100;
-    public const double SHELF_BOOK_HEIGHT = 150;
     public const ushort MENU_LENGTH = 400;
 
     #endregion

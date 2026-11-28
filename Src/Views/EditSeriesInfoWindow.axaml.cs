@@ -85,6 +85,8 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
                 ViewModel.Series.Cover = Path.ChangeExtension(ViewModel.Series.Cover, ".png");
             }
 
+            ViewModel.Series.IsCustomCover = true;
+            ViewModel.Series.CoverSourceUrl = path;
             _mainWindowViewModel.ChangeCover(ViewModel.Series, newCover);
             _logger.Info("Changed Cover for {RomajiTitle}", ViewModel.Series.Titles[TsundokuLanguage.Romaji]);
         }
@@ -150,7 +152,7 @@ public sealed partial class EditSeriesInfoWindow : ReactiveWindow<EditSeriesInfo
             Bitmap? newCover = BitmapHelper.UpdateCoverFromFilePath(file[0].Path.LocalPath, fullCoverPath);
             if (newCover is not null)
             {
-                GenerateNewBitmap(newCover, fullCoverPath);
+                GenerateNewBitmap(newCover, file[0].Path.LocalPath);
             }
         }
         else

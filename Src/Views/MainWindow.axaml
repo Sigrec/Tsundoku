@@ -14,7 +14,7 @@
         Title="Tsundoku"
 		Name="TsundokuWindow"
 		FontFamily="{StaticResource TsundokuFontFamily}"
-		MinWidth="1000"
+		MinWidth="860"
 		MinHeight="500"
 		WindowStartupLocation="1"
 		WindowState="2"
@@ -43,7 +43,7 @@
 				<controls:SeriesCoverCard
 					Series="{CompiledBinding}"
 					Width="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CardViews.CoverCardWidth}"
-					Height="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CardViews.CoverCardHeight}"
+					Height="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CardViews.CoverItemHeight}"
 					Language="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CurrentUser.Language}"/>
 			</DataTemplate>
 			<DataTemplate x:Key="ListItemTemplate" DataType="m:Series">
@@ -266,14 +266,14 @@
                     Padding="24,12">
                 <Grid RowDefinitions="Auto,Auto">
                     <!-- Row 0: User, tools grouped by purpose, search, theme and settings -->
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                            <StackPanel.Styles>
+                    <controls:ResponsiveRow MinGap="16" LineSpacing="8">
+                        <WrapPanel ItemSpacing="4" LineSpacing="6" VerticalAlignment="Center">
+                            <WrapPanel.Styles>
                                 <Style Selector="ToggleButton, Button">
                                     <Setter Property="ToolTip.Placement" Value="Bottom"/>
                                     <Setter Property="ToolTip.VerticalOffset" Value="5"/>
                                 </Style>
-                            </StackPanel.Styles>
+                            </WrapPanel.Styles>
                             <!-- User -->
                             <Border BorderThickness="2" BorderBrush="{DynamicResource TsundokuDividerColor}" CornerRadius="22" ClipToBounds="True" Height="44" Width="44">
                                 <Image Height="44" Width="44"
@@ -335,8 +335,9 @@
                                     ToolTip.Tip="What to collect next"
                                     Cursor="Hand"
                                     Click="OpenRandomPicker"/>
-                        </StackPanel>
-                        <Border Grid.Column="2"
+                        </WrapPanel>
+                        <WrapPanel ItemSpacing="8" LineSpacing="6" VerticalAlignment="Center">
+                        <Border
                                 Background="{DynamicResource TsundokuSearchBarBGColor}"
                                 BorderBrush="{DynamicResource TsundokuSearchBarBorderColor}"
                                 BorderThickness="2"
@@ -408,7 +409,7 @@
                                         ToolTip.Tip="Advanced search (Ctrl+F)"/>
                             </Grid>
                         </Border>
-                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" Margin="8,0,0,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                             <StackPanel.Styles>
                                 <Style Selector="ToggleButton">
                                     <Setter Property="ToolTip.Placement" Value="Bottom"/>
@@ -430,12 +431,13 @@
                                     Cursor="Hand"
                                     Click="OpenSettingsDialog"/>
                         </StackPanel>
-                    </Grid>
+                        </WrapPanel>
+                    </controls:ResponsiveRow>
 
                     <!-- Row 1: Sort and filters, saved shelves, language -->
                     <Border Grid.Row="1" BorderBrush="{DynamicResource TsundokuDividerColor}" BorderThickness="0,2,0,0" Margin="0,10,0,0" Padding="0,8,0,0">
-                    <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <controls:ResponsiveRow MinGap="16" LineSpacing="8">
+                        <WrapPanel ItemSpacing="8" LineSpacing="6" VerticalAlignment="Center">
                             <ComboBox Name="SortSelector"
                                     Tag="Sort"
                                     ItemsSource="{x:Static enums:TsundokuSortModel.TSUNDOKU_SORT_LIST}"
@@ -559,8 +561,8 @@
                                         ToolTip.Tip="Clear smart shelf"
                                         IsVisible="{CompiledBinding SelectedShelf, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                             </StackPanel>
-                        </StackPanel>
-                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" VerticalAlignment="Center">
+                        </WrapPanel>
+                        <WrapPanel ItemSpacing="8" LineSpacing="6" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                 <StackPanel.Styles>
                                     <Style Selector="ListBox.segmented">
@@ -609,9 +611,22 @@
                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{CompiledBinding CardViews.IsCoversView}" ToolTip.Tip="Cover size">
                                     <i:Icon Value="fa7-solid fa7-image" FontSize="11" Opacity="0.6" Foreground="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
                                     <Slider Width="110" Minimum="{x:Static m:User.MinCoverCardWidth}" Maximum="{x:Static m:User.MaxCoverCardWidth}"
+                                            TickFrequency="{x:Static m:User.CoverCardWidthStep}" IsSnapToTickEnabled="True"
+                                            SmallChange="{x:Static m:User.CoverCardWidthStep}" LargeChange="{x:Static m:User.CoverCardWidthStep}"
                                             Value="{CompiledBinding CardViews.CoverCardWidth, Mode=TwoWay}" VerticalAlignment="Center"
                                             Foreground="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
                                     <i:Icon Value="fa7-solid fa7-image" FontSize="15" Opacity="0.6" Foreground="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                                </StackPanel>
+
+                                <!-- Shelf view book size -->
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{CompiledBinding CardViews.IsShelfView}" ToolTip.Tip="Book size">
+                                    <i:Icon Value="fa7-solid fa7-book" FontSize="11" Opacity="0.6" Foreground="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                                    <Slider Width="110" Minimum="{x:Static m:User.MinShelfBookWidth}" Maximum="{x:Static m:User.MaxShelfBookWidth}"
+                                            TickFrequency="{x:Static m:User.CoverCardWidthStep}" IsSnapToTickEnabled="True"
+                                            SmallChange="{x:Static m:User.CoverCardWidthStep}" LargeChange="{x:Static m:User.CoverCardWidthStep}"
+                                            Value="{CompiledBinding CardViews.ShelfBookWidth, Mode=TwoWay}" VerticalAlignment="Center"
+                                            Foreground="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                                    <i:Icon Value="fa7-solid fa7-book" FontSize="15" Opacity="0.6" Foreground="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
                                 </StackPanel>
 
                                 <!-- Shelf view grouping -->
@@ -656,8 +671,8 @@
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                             </ComboBox>
-                        </StackPanel>
-                    </Grid>
+                        </WrapPanel>
+                    </controls:ResponsiveRow>
                     </Border>
                 </Grid>
             </Border>
@@ -665,44 +680,68 @@
             <!-- Collection -->
             <Grid DockPanel.Dock="Bottom" Background="{DynamicResource TsundokuCollectionBGColor}">
                 <ScrollViewer Name="CollectionPane" IsVisible="{CompiledBinding !CardViews.IsShelfView}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" IsScrollInertiaEnabled="True" Theme="{StaticResource CollectionScroll}">
-                    <StackPanel Name="CollectionStack" Margin="20,30,20,30">
-                        <!-- List view column headings -->
-                        <Border Name="ListHeader"
-                                IsVisible="False"
-                                Background="{DynamicResource TsundokuSeriesCardBGColor}"
-                                BorderBrush="{DynamicResource TsundokuSeriesCardDividerColor}"
-                                BorderThickness="0,0,0,2"
-                                CornerRadius="10,10,0,0"
-                                Padding="12,8">
-                            <Grid ColumnDefinitions="24,46,2.2*,1.4*,1*,96,120,170,52,24" ColumnSpacing="14">
-                                <Grid.Styles>
-                                    <Style Selector="TextBlock">
-                                        <Setter Property="FontSize" Value="11"/>
-                                        <Setter Property="FontWeight" Value="Bold"/>
-                                        <Setter Property="LetterSpacing" Value="0.5"/>
-                                        <Setter Property="Opacity" Value="0.6"/>
-                                        <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesCardDescColor}"/>
-                                    </Style>
-                                </Grid.Styles>
-                                <TextBlock Grid.Column="2" Text="TITLE"/>
-                                <TextBlock Grid.Column="3" Text="STAFF"/>
-                                <TextBlock Grid.Column="4" Text="PUBLISHER"/>
-                                <TextBlock Grid.Column="5" Text="STATUS"/>
-                                <TextBlock Grid.Column="6" Text="COUNT"/>
-                                <TextBlock Grid.Column="7" Text="VOLUMES"/>
-                                <TextBlock Grid.Column="8" Text="RATING"/>
-                            </Grid>
+                    <!-- Frames the List view table; no border in the other views -->
+                    <Border Name="CollectionFrame" Margin="20,30,20,30" VerticalAlignment="Top" BorderBrush="{DynamicResource TsundokuSeriesCardBorderColor}" BorderThickness="0">
+                        <Border Name="CollectionClip" ClipToBounds="True">
+                            <StackPanel Name="CollectionStack">
+                                <!-- List view column headings -->
+                                <Border Name="ListHeader"
+                                        IsVisible="False"
+                                        Background="{DynamicResource TsundokuSeriesCardBGColor}"
+                                        BorderBrush="{DynamicResource TsundokuSeriesCardDividerColor}"
+                                        BorderThickness="0,0,0,2"
+                                        Padding="12,8">
+                                    <Grid ColumnDefinitions="24,50,2.2*,1.4*,1*,104,130,240,60,28" ColumnSpacing="14">
+                                        <Grid.Styles>
+                                            <Style Selector="TextBlock">
+                                                <Setter Property="FontSize" Value="12"/>
+                                                <Setter Property="FontWeight" Value="Bold"/>
+                                                <Setter Property="LetterSpacing" Value="0.5"/>
+                                                <Setter Property="Opacity" Value="0.6"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesCardDescColor}"/>
+                                            </Style>
+                                        </Grid.Styles>
+                                        <TextBlock Grid.Column="2" Text="TITLE"/>
+                                        <TextBlock Grid.Column="3" Text="STAFF"/>
+                                        <TextBlock Grid.Column="4" Text="PUBLISHER"/>
+                                        <TextBlock Grid.Column="5" Text="STATUS"/>
+                                        <TextBlock Grid.Column="6" Text="COUNT"/>
+                                        <TextBlock Grid.Column="7" Text="VOLUMES"/>
+                                        <TextBlock Grid.Column="8" Text="RATING"/>
+                                    </Grid>
+                                </Border>
+                                <!-- One repeater per view; only the shown one is connected to the collection (see ApplyCardView) -->
+                                <ItemsRepeater Name="CollectionItems" ItemTemplate="{StaticResource StandardItemTemplate}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                    <ItemsRepeater.Layout>
+                                        <UniformGridLayout
+                                            Orientation="Horizontal"
+                                            ItemsJustification="Center"
+                                            MinItemWidth="{x:Static m:Constants.CARD_CELL_WIDTH}"
+                                            MinItemHeight="{x:Static m:Constants.CARD_CELL_HEIGHT}"/>
+                                    </ItemsRepeater.Layout>
+                                </ItemsRepeater>
+                                <ItemsRepeater Name="CompactItems" IsVisible="False" ItemTemplate="{StaticResource CompactItemTemplate}" HorizontalAlignment="Stretch">
+                                    <ItemsRepeater.Layout>
+                                        <UniformGridLayout
+                                            Orientation="Horizontal"
+                                            ItemsJustification="Center"
+                                            MinItemWidth="{x:Static m:Constants.COMPACT_CELL_WIDTH}"
+                                            MinItemHeight="{x:Static m:Constants.COMPACT_CELL_HEIGHT}"/>
+                                    </ItemsRepeater.Layout>
+                                </ItemsRepeater>
+                                <ItemsRepeater Name="CoverItems" IsVisible="False" ItemTemplate="{StaticResource CoverItemTemplate}" HorizontalAlignment="Stretch">
+                                    <ItemsRepeater.Layout>
+                                        <UniformGridLayout Orientation="Horizontal" ItemsJustification="Center"/>
+                                    </ItemsRepeater.Layout>
+                                </ItemsRepeater>
+                                <ItemsRepeater Name="ListItems" IsVisible="False" ItemTemplate="{StaticResource ListItemTemplate}" HorizontalAlignment="Stretch">
+                                    <ItemsRepeater.Layout>
+                                        <StackLayout Orientation="Vertical"/>
+                                    </ItemsRepeater.Layout>
+                                </ItemsRepeater>
+                            </StackPanel>
                         </Border>
-                        <ItemsRepeater Name="CollectionItems" ItemsSource="{CompiledBinding UserCollection}" ItemTemplate="{StaticResource StandardItemTemplate}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                            <ItemsRepeater.Layout>
-                                <UniformGridLayout
-                                    Orientation="Horizontal"
-                                    ItemsJustification="Center"
-                                    MinItemWidth="{x:Static m:Constants.CARD_CELL_WIDTH}"
-                                    MinItemHeight="{x:Static m:Constants.CARD_CELL_HEIGHT}"/>
-                            </ItemsRepeater.Layout>
-                        </ItemsRepeater>
-                    </StackPanel>
+                    </Border>
                 </ScrollViewer>
 
                 <!-- Shelf view: covers grouped onto shelves -->
@@ -713,13 +752,9 @@
                                 <Setter Property="BorderBrush" Value="{DynamicResource TsundokuDividerColor}"/>
                                 <Setter Property="BorderThickness" Value="0,0,0,6"/>
                                 <Setter Property="CornerRadius" Value="0,0,4,4"/>
-                                <Setter Property="Padding" Value="8,4,8,12"/>
+                                <Setter Property="Padding" Value="8,16,8,12"/>
                                 <Setter Property="MinHeight" Value="210"/>
                                 <Setter Property="Background" Value="Transparent"/>
-                            </Style>
-                            <Style Selector="Border.shelf-board.drop-target">
-                                <Setter Property="Background" Value="{DynamicResource TsundokuSeriesCardBGColor}"/>
-                                <Setter Property="BorderBrush" Value="{DynamicResource TsundokuSeriesProgressBarColor}"/>
                             </Style>
                             <Style Selector="TextBlock.shelf-title">
                                 <Setter Property="FontSize" Value="13"/>
@@ -740,7 +775,7 @@
                         <TextBlock Classes="shelf-note"
                                    IsVisible="{CompiledBinding CardViews.IsMyShelvesGrouping}"
                                    TextWrapping="Wrap"
-                                   Text="Your own shelves. Drag covers onto a shelf, or select series and use Add to Shelf in the bulk edit bar. A series can be on more than one shelf."/>
+                                   Text="Your own shelves. Select series (Ctrl+click or Shift+click) and use Add to Shelf in the bulk edit bar. A series can be on more than one shelf."/>
 
                         <ItemsControl ItemsSource="{CompiledBinding CardViews.ShelfGroups}">
                             <ItemsControl.ItemsPanel>
@@ -762,10 +797,10 @@
                                                     i:Attached.Icon="fa7-solid fa7-trash-can" Width="26" Height="26" FontSize="11"
                                                     Tag="{CompiledBinding CustomShelf}" Click="DeleteCustomShelf" ToolTip.Tip="Delete shelf"/>
                                         </StackPanel>
-                                        <Border Classes="shelf-board" Tag="{CompiledBinding}" DragDrop.AllowDrop="{CompiledBinding IsCustom}">
+                                        <Border Classes="shelf-board" Tag="{CompiledBinding}">
                                             <Panel>
                                                 <TextBlock Classes="shelf-note" IsVisible="{CompiledBinding IsEmpty}" HorizontalAlignment="Center"
-                                                           Text="Nothing here yet. Drag covers onto this shelf."/>
+                                                           Text="Nothing here yet. Select series and use Add to Shelf in the bulk edit bar."/>
                                                 <ItemsControl ItemsSource="{CompiledBinding Items}">
                                                     <ItemsControl.ItemsPanel>
                                                         <ItemsPanelTemplate>
@@ -776,6 +811,8 @@
                                                         <DataTemplate x:DataType="m:Series">
                                                             <controls:SeriesShelfBook
                                                                 Series="{CompiledBinding}"
+                                                                Width="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CardViews.ShelfBookWidth}"
+                                                                CoverHeight="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CardViews.ShelfBookHeight}"
                                                                 CustomShelf="{CompiledBinding $parent[ItemsControl].((m:ShelfGroup)DataContext).CustomShelf}"
                                                                 Language="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).CurrentUser.Language}"/>
                                                         </DataTemplate>
@@ -802,6 +839,44 @@
                         </Button>
                     </StackPanel>
                 </ScrollViewer>
+
+                <!-- Shown while switching views or reloading the collection, until on-screen covers have loaded -->
+                <StackPanel Name="ViewLoadingOverlay"
+                            IsVisible="False"
+                            IsHitTestVisible="False"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="12">
+                    <StackPanel.Styles>
+                        <Style Selector="i|Icon.spinner">
+                            <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
+                            <Setter Property="RenderTransform">
+                                <RotateTransform/>
+                            </Setter>
+                            <Style.Animations>
+                                <Animation Duration="0:0:0.9" IterationCount="Infinite">
+                                    <KeyFrame Cue="0%">
+                                        <Setter Property="RotateTransform.Angle" Value="0"/>
+                                    </KeyFrame>
+                                    <KeyFrame Cue="100%">
+                                        <Setter Property="RotateTransform.Angle" Value="360"/>
+                                    </KeyFrame>
+                                </Animation>
+                            </Style.Animations>
+                        </Style>
+                    </StackPanel.Styles>
+                    <i:Icon Classes="spinner"
+                            Value="fa7-solid fa7-spinner"
+                            FontSize="30"
+                            HorizontalAlignment="Center"
+                            Foreground="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                    <TextBlock Text="Loading…"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Opacity="0.7"
+                               HorizontalAlignment="Center"
+                               Foreground="{DynamicResource TsundokuMenuButtonTextAndIconColor}"/>
+                </StackPanel>
 
                 <!-- Bulk edit bar: shown while cards are selected (Ctrl+click / Shift+click) -->
                 <controls:BulkEditBar Name="BulkEditBar"

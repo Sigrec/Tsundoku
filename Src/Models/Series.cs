@@ -54,6 +54,12 @@ public sealed partial class Series(
     [Reactive] public partial SeriesFormat Format { get; set; } = Format;
     [Reactive] public partial SeriesStatus Status { get; set; } = Status;
     [Reactive] public partial string Cover { get; set; } = Cover;
+
+    /// <summary>Where the cover image was downloaded from, so it can be fetched again later; empty when unknown.</summary>
+    public string CoverSourceUrl { get; set; } = string.Empty;
+
+    /// <summary>Whether the user chose this cover themselves (a file or their own URL), so automatic cover downloads leave it alone.</summary>
+    public bool IsCustomCover { get; set; }
     public Uri Link { get; set; } = Link;
     [Reactive] public partial HashSet<SeriesGenre> Genres { get; set; } = Genres;
     [Reactive] public partial string SeriesNotes { get; set; } = string.Empty;
@@ -626,7 +632,11 @@ public sealed partial class Series(
             CoverBitMap: coverImage,
             Publisher: publisher ?? "Unknown",
             DuplicateIndex: context.DupeIndex
-        );
+        )
+        {
+            CoverSourceUrl = coverImageUrl,
+            IsCustomCover = !string.IsNullOrWhiteSpace(customImageUrl),
+        };
     }
 
     private static async Task<Series?> TryCreateMangaDexSeriesAsync(
@@ -823,7 +833,11 @@ public sealed partial class Series(
             CoverBitMap: coverImage,
             Publisher: publisher ?? "Unknown",
             DuplicateIndex: context.DupeIndex
-        );
+        )
+        {
+            CoverSourceUrl = coverUrl,
+            IsCustomCover = !string.IsNullOrWhiteSpace(customImageUrl),
+        };
     }
 
     #region Owned volumes
@@ -1301,6 +1315,8 @@ public sealed partial class Series(
         {
             Bitmap? newCover = other.CoverBitMap;
             other.CoverBitMap = null;
+            CoverSourceUrl = other.CoverSourceUrl;
+            IsCustomCover = other.IsCustomCover;
             if (newCover is null)
             {
                 // Fallback: load from file if the bitmap wasn't in memory

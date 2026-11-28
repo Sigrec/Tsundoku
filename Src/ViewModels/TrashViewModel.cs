@@ -12,8 +12,11 @@ public sealed partial class TrashViewModel : ViewModelBase
     public int RetentionDays { get; }
     [Reactive] public partial int TrashCount { get; set; }
 
-    public TrashViewModel(IUserService userService) : base(userService)
+    private readonly Services.CoverRerenderService _coverService;
+
+    public TrashViewModel(IUserService userService, Services.CoverRerenderService coverService) : base(userService)
     {
+        _coverService = coverService;
         Trash = _userService.Trash;
         RetentionDays = _userService.TrashRetentionDays;
 
@@ -25,7 +28,16 @@ public sealed partial class TrashViewModel : ViewModelBase
         TrashCount = Trash.Count;
     }
 
-    public void Restore(Guid seriesId) => _userService.RestoreSeries(seriesId);
+    /// <summary>Restores a series, downloading its cover again if the file was removed while it was in the trash.</summary>
+    public void Restore(Guid seriesId)
+    {
+        Series? series = Trash.FirstOrDefault(t => t.Series.Id == seriesId)?.Series;
+        _userService.RestoreSeries(seriesId);
+        if (series is not null)
+        {
+            _ = _coverService.RestoreMissingCoverAsync(series);
+        }
+    }
     public void Purge(Guid seriesId) => _userService.PurgeSeries(seriesId);
     public void EmptyTrash() => _userService.EmptyTrash();
 }

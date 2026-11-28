@@ -7,13 +7,25 @@
     xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
     xmlns:controls="clr-namespace:Tsundoku.Controls"
     x:Name="Root"
+    ClipToBounds="False"
     x:DataType="m:Series"
-    Width="{x:Static m:Constants.SHELF_BOOK_WIDTH}">
+>
   <controls:SeriesItemControl.Resources>
     <cv:TitleLangConverter x:Key="ConvertTitle"/>
   </controls:SeriesItemControl.Resources>
   <controls:SeriesItemControl.Styles>
     <StyleInclude Source="avares://Tsundoku/Styles/SeriesItemStyles.axaml"/>
+    <!-- On hover the cover and its frame expand slightly from the center, drawn above neighbors -->
+    <Style Selector="Border.series-item">
+      <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
+      <Setter Property="RenderTransform" Value="scale(1)"/>
+    </Style>
+    <Style Selector="Border.series-item:pointerover">
+      <Setter Property="RenderTransform" Value="scale(1.05)"/>
+    </Style>
+    <Style Selector="controls|SeriesShelfBook:pointerover">
+      <Setter Property="ZIndex" Value="1"/>
+    </Style>
     <Style Selector="Button#RemoveButton">
       <Setter Property="IsVisible" Value="False"/>
     </Style>
@@ -25,33 +37,33 @@
   <StackPanel Spacing="4">
     <Border Classes="series-item"
             Classes.selected="{CompiledBinding IsSelected}"
-            Height="{x:Static m:Constants.SHELF_BOOK_HEIGHT}"
+            Height="{Binding CoverHeight, ElementName=Root}"
             Background="{DynamicResource TsundokuSeriesCoverBGColor}"
             BorderThickness="2"
             CornerRadius="4,8,8,4"
-            ClipToBounds="True"
             Cursor="Hand"
-            ToolTip.Tip="Drag onto one of your shelves, or click to open the series page">
-      <Panel>
-        <Image Source="{CompiledBinding CoverBitMap}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-        <i:Icon Value="fa7-solid fa7-book" FontSize="22" Opacity="0.4" Foreground="{DynamicResource TsundokuSeriesCardTitleColor}"
-                IsVisible="{CompiledBinding CoverBitMap, Converter={x:Static ObjectConverters.IsNull}}"/>
-        <!-- Spine shadow -->
-        <Border Width="5" HorizontalAlignment="Left" Background="#40000000" IsHitTestVisible="False"/>
-        <Border Classes="badge selection small" IsVisible="{CompiledBinding IsSelected}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6,5,0,0">
-          <i:Icon Value="fa7-solid fa7-check"/>
-        </Border>
-        <Border Classes="badge favorite small" IsVisible="{CompiledBinding IsFavorite}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="5" ToolTip.Tip="Favorite">
-          <i:Icon Value="fa7-solid fa7-star"/>
-        </Border>
-        <Border Classes="badge complete small" IsVisible="{CompiledBinding IsComplete}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="5" ToolTip.Tip="Complete">
-          <i:Icon Value="fa7-solid fa7-trophy"/>
-        </Border>
-        <Button Name="RemoveButton" Classes="item-action" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6,0,0,5"
-                Click="RemoveFromShelf" ToolTip.Tip="Remove from this shelf">
-          <i:Icon Value="fa7-solid fa7-xmark"/>
-        </Button>
-      </Panel>
+            PointerPressed="OpenSiteLink"
+            ToolTip.Tip="Click to open the series page">
+      <Border CornerRadius="2,6,6,2" ClipToBounds="True">
+        <Panel>
+          <Image Source="{CompiledBinding CoverBitMap}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+          <i:Icon Value="fa7-solid fa7-book" FontSize="22" Opacity="0.4" Foreground="{DynamicResource TsundokuSeriesCardTitleColor}"
+                  IsVisible="{CompiledBinding CoverBitMap, Converter={x:Static ObjectConverters.IsNull}}"/>
+          <Border Classes="badge selection small" IsVisible="{CompiledBinding IsSelected}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6,5,0,0">
+            <i:Icon Value="fa7-solid fa7-check"/>
+          </Border>
+          <Border Classes="badge favorite small" IsVisible="{CompiledBinding IsFavorite}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="5" ToolTip.Tip="Favorite">
+            <i:Icon Value="fa7-solid fa7-star"/>
+          </Border>
+          <Border Classes="badge complete small" IsVisible="{CompiledBinding IsComplete}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="5" ToolTip.Tip="Complete">
+            <i:Icon Value="fa7-solid fa7-trophy"/>
+          </Border>
+          <Button Name="RemoveButton" Classes="item-action" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6,0,0,5"
+                  Click="RemoveFromShelf" ToolTip.Tip="Remove from this shelf">
+            <i:Icon Value="fa7-solid fa7-xmark"/>
+          </Button>
+        </Panel>
+      </Border>
     </Border>
     <TextBlock FontSize="11" FontWeight="Bold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TsundokuSeriesCardDescColor}">
       <TextBlock.Text>

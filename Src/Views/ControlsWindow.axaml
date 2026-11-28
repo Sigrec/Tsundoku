@@ -65,7 +65,6 @@
 
                     <TextBlock Text="CARD VIEWS" Classes="group"/>
                     <Grid Classes="row" ColumnDefinitions="*,Auto"><TextBlock Text="Standard / Compact / Covers / List / Shelf"/><Border Classes="key"><TextBlock Text="CTRL + 1 to 5"/></Border></Grid>
-                    <Grid Classes="row" ColumnDefinitions="*,Auto"><TextBlock Text="Put Series on One of Your Shelves"/><Border Classes="key"><TextBlock Text="Drag Cover"/></Border></Grid>
                     <Grid Classes="row" ColumnDefinitions="*,Auto"><TextBlock Text="Remove from Your Shelf"/><Border Classes="key"><TextBlock Text="Hover, Click X"/></Border></Grid>
 
                     <TextBlock Text="BULK EDIT" Classes="group"/>

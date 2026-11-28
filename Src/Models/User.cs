@@ -56,11 +56,32 @@ public sealed partial class User : ReactiveObject
     [Reactive] public partial string? BackupFolderPath { get; set; }
     [Reactive] public partial ShelfGrouping ShelfGrouping { get; set; } = ShelfGrouping.Status;
     [Reactive] public partial double CoverCardWidth { get; set; } = DefaultCoverCardWidth;
+    [Reactive] public partial double ShelfBookWidth { get; set; } = DefaultShelfBookWidth;
     public List<CustomShelf> CustomShelves { get; set; } = [];
 
-    public const double DefaultCoverCardWidth = 170;
+    /// <summary>Set by the 7.1 migration; the next startup re-downloads every non-custom cover at full resolution, then clears it.</summary>
+    public bool CoverRerenderPending { get; set; }
+
+    public const double DefaultCoverCardWidth = 160;
     public const double MinCoverCardWidth = 120;
     public const double MaxCoverCardWidth = 260;
+    public const double CoverCardWidthStep = 20;
+
+    public const double DefaultShelfBookWidth = 100;
+    public const double MinShelfBookWidth = 80;
+    public const double MaxShelfBookWidth = 200;
+
+    /// <summary>Clamps a Covers view width to the allowed range and rounds it to the nearest <see cref="CoverCardWidthStep"/>.</summary>
+    public static double SnapCoverCardWidth(double width) => SnapToStep(width, MinCoverCardWidth, MaxCoverCardWidth);
+
+    /// <summary>Clamps a Shelf view book width to the allowed range and rounds it to the nearest <see cref="CoverCardWidthStep"/>.</summary>
+    public static double SnapShelfBookWidth(double width) => SnapToStep(width, MinShelfBookWidth, MaxShelfBookWidth);
+
+    private static double SnapToStep(double value, double min, double max)
+    {
+        double clamped = Math.Clamp(value, min, max);
+        return min + (Math.Round((clamped - min) / CoverCardWidthStep) * CoverCardWidthStep);
+    }
 
     /// <summary><see cref="Display"/> as a <see cref="CardViewMode"/>; anything unrecognized, like the old "Card" value, is <see cref="CardViewMode.Standard"/>.</summary>
     [JsonIgnore]
@@ -571,6 +592,20 @@ public sealed partial class User : ReactiveObject
             }
             userData[nameof(DataVersion)] = 7.0;
             _logger.Info("Updated schema to v7.0: Added card views (Display, ShelfGrouping, CoverCardWidth, CustomShelves)");
+            updatedVersion = true;
+        }
+
+        if (curVersion < 7.1) // 7.1 Covers are stored at 3x; existing covers are re-downloaded once at startup.
+        {
+            JsonObject userObj = userData.AsObject();
+            bool hasSeries = userObj[nameof(UserCollection)] is JsonArray { Count: > 0 };
+            userObj[nameof(CoverRerenderPending)] = hasSeries;
+            if (!userObj.ContainsKey(nameof(ShelfBookWidth)))
+            {
+                userObj.Add(nameof(ShelfBookWidth), DefaultShelfBookWidth);
+            }
+            userData[nameof(DataVersion)] = 7.1;
+            _logger.Info("Updated schema to v7.1: Covers will be re-downloaded at 3x resolution on startup");
             updatedVersion = true;
         }
 

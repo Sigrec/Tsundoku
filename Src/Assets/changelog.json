@@ -197,8 +197,9 @@
       "The top menu is reorganized: tools are grouped by what they do, search sits in the top row with an Advanced Search button, and Sort, Filter, Publisher, and Smart Shelf are compact dropdowns on one row with the view switcher. Donate moved to Quick Actions in Settings",
       "Controls in Settings now opens a window listing every shortcut and click action, including ones that weren't listed before, and buttons that only show an icon now have tooltips",
       "New card views: switch between Standard, Compact, Covers, List, and Shelf with the buttons in the filter row or Ctrl+1 to Ctrl+5. Covers has a size slider, and favorites, selection, and complete series use the same badges in every view",
-      "Shelf view groups your covers by status, format, or Smart Shelves, or onto shelves you create yourself: drag covers onto a shelf or use Add to Shelf in the bulk edit bar. Saved filters are now called Smart Shelves",
+      "Shelf view groups your covers by status, format, or Smart Shelves, or onto shelves you create yourself and fill with Add to Shelf in the bulk edit bar. Saved filters are now called Smart Shelves",
       "Windows now size to fit their content and stay on screen, scrolling only when your screen is too small, and Settings shows the data version next to the app version",
+      "Covers are sharper: they're now stored at 3x resolution and scaled with high quality in every view. Your existing covers are downloaded again once from AniList or MangaDex on the first start (custom covers you picked yourself are left alone), and covers you set from a file or your own link are now kept when refreshing a series",
       "Changing filters feels much snappier: dropdown filters apply right away, search waits less after you type, and cards fade in quickly instead of taking almost a second. Collection Stats also update faster, especially after bulk edits",
       "Fixed the completion animation not playing, and the Refresh Series picker losing your selection when searching or mixing up series with the same title",
       "Upgraded to .NET 11 and the Avalonia UI framework 12.2.0"

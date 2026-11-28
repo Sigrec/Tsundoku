@@ -58,9 +58,6 @@ public sealed partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         InitializeComponent();
         ViewModel = viewModel;
         DataContext = viewModel;
-#if DEBUG
-        this.AttachDevTools();
-#endif
 
         this.WhenActivated(disposables =>
         {
@@ -87,7 +84,8 @@ public sealed partial class MainWindow : ReactiveWindow<MainWindowViewModel>
                 .Subscribe(_ =>
                 {
                     CollectionPane.Offset = new Vector(0, 0);
-                    Dispatcher.UIThread.Post(() => CollectionItems.InvalidateMeasure(), DispatcherPriority.Render);
+                    Dispatcher.UIThread.Post(() => ActiveRepeater?.InvalidateMeasure(), DispatcherPriority.Render);
+                    RevealAfterCollectionReload();
                 })
                 .DisposeWith(disposables);
 
@@ -110,7 +108,14 @@ public sealed partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 
             ViewModel.CardViews.WhenAnyValue(x => x.CardView)
                 .ObserveOn(TsundokuSchedulers.MainThread)
-                .Subscribe(ApplyCardView)
+                .Subscribe(SwitchCardView)
+                .DisposeWith(disposables);
+
+            ViewModel.CardViews.WhenAnyValue(x => x.ShelfGrouping)
+                .Skip(1)
+                .DistinctUntilChanged()
+                .ObserveOn(TsundokuSchedulers.MainThread)
+                .Subscribe(_ => RevealAfterCollectionReload())
                 .DisposeWith(disposables);
 
             ViewModel.CardViews.WhenAnyValue(x => x.CoverCardWidth)
@@ -208,9 +213,6 @@ KeyDown += async (s, e) =>
         BulkEditBar.TrashRequested += async (_, _) => await TrashSelectedSeriesAsync();
         BulkEditBar.NewShelfRequested += async (_, _) => await NewCustomShelfFromSelectionAsync();
 
-        DragDrop.AddDragOverHandler(ShelfPane, OnShelfDragOver);
-        DragDrop.AddDragLeaveHandler(ShelfPane, OnShelfDragLeave);
-        DragDrop.AddDropHandler(ShelfPane, OnShelfDrop);
 
         Closing += (s, e) =>
         {

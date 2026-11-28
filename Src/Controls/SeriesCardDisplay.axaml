@@ -108,7 +108,7 @@
               Height="{CompiledBinding Source={x:Static m:Constants.IMAGE_HEIGHT}}"
               Width="{CompiledBinding Source={x:Static m:Constants.LEFT_SIDE_CARD_WIDTH}}"
               Source="{CompiledBinding CoverBitMap}"
-              RenderOptions.BitmapInterpolationMode="LowQuality"
+              RenderOptions.BitmapInterpolationMode="HighQuality"
               Stretch="UniformToFill"
               IsVisible="{CompiledBinding CoverBitMap, Converter={x:Static ObjectConverters.IsNotNull}}"/>
 
@@ -253,6 +253,7 @@
                   FontWeight="Bold"
                   FontSize="22"
                   PointerPressed="CopySeriesTitleAsync"
+                  controls:TrimmedTextToolTip.OnlyWhenTrimmed="True"
                   Cursor="Hand"
                   TextAlignment="Left"
                   TextTrimming="CharacterEllipsis"

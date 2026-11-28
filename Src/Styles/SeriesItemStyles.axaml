@@ -117,12 +117,6 @@
     <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesCardDescColor}"/>
     <Setter Property="VerticalAlignment" Value="Bottom"/>
   </Style>
-  <Style Selector="i|Icon.complete-inline">
-    <Setter Property="FontSize" Value="11"/>
-    <Setter Property="Margin" Value="0,0,4,2"/>
-    <Setter Property="VerticalAlignment" Value="Bottom"/>
-    <Setter Property="Foreground" Value="{DynamicResource TsundokuSeriesCardDescColor}"/>
-  </Style>
 
   <!-- Small round icon buttons (edit, volumes owned) -->
   <Style Selector="Button.item-action">
