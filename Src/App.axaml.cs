@@ -277,7 +277,9 @@ public sealed partial class App : Application
             AutomaticDecompression = DecompressionMethods.All,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
         })
-        .SetHandlerLifetime(TimeSpan.FromMinutes(5));
+        // MangaDex holds this client for the whole session, so a rotated handler could never be freed;
+        // PooledConnectionLifetime already recycles connections (and picks up DNS changes) every 5 minutes.
+        .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
 
         // --- AniList GraphQL Client Setup ---
         services.AddHttpClient("AniListHttpClient", client =>
@@ -297,7 +299,8 @@ public sealed partial class App : Application
             AutomaticDecompression = DecompressionMethods.All,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
         })
-        .SetHandlerLifetime(TimeSpan.FromMinutes(5))
+        // Same as MangaDex: held for the whole session, so connections are recycled by PooledConnectionLifetime instead.
+        .SetHandlerLifetime(Timeout.InfiniteTimeSpan)
         .AddTypedClient<AniListGraphQLClient>();
 
         services.AddLogging(builder =>
